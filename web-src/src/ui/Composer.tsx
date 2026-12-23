@@ -1,28 +1,28 @@
 import { useEffect, useRef, useState } from "react";
-import type { ChatMessage } from "../core/types";
+import { flushSync } from "react-dom";
 import { EmojiPicker } from "./EmojiPicker";
 import { Icon } from "./icons";
 import { useServices } from "./context";
 import { useStore } from "./hooks";
 
 type Props = {
-  reply: ChatMessage | null;
-  onClearReply: () => void;
-  onSend: (text: string) => void;
-  onReact: (emoji: string) => void;
   autoFocus?: boolean;
   compact?: boolean;
 };
 
-export function Composer({ reply, onClearReply, onSend, onReact, autoFocus, compact }: Props) {
+const maxLength = 500;
+
+export function Composer({ autoFocus, compact }: Props) {
   const { room, prefs } = useServices();
+  const { draft, reply } = useStore(room);
   const user = useStore(prefs).user;
-  const [text, setText] = useState("");
   const [picker, setPicker] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (autoFocus) input.current?.focus();
+    if (!autoFocus || !input.current) return;
+    input.current.focus();
+    input.current.setSelectionRange(input.current.value.length, input.current.value.length);
   }, [autoFocus]);
 
   useEffect(() => {
@@ -30,15 +30,30 @@ export function Composer({ reply, onClearReply, onSend, onReact, autoFocus, comp
   }, [reply]);
 
   const submit = () => {
-    if (!text.trim()) return;
-    onSend(text);
-    setText("");
+    if (!draft.trim()) return;
+    void room.sendDraft();
     setPicker(false);
   };
 
   const insert = (emoji: string) => {
     prefs.recordRecent(emoji);
-    setText((value) => value + emoji);
+    const field = input.current;
+    if (!field) return;
+    const start = field.selectionStart ?? draft.length;
+    const end = field.selectionEnd ?? start;
+    if (draft.length - (end - start) + emoji.length > maxLength) return;
+    flushSync(() => room.setDraft(draft.slice(0, start) + emoji + draft.slice(end)));
+    field.focus();
+    field.setSelectionRange(start + emoji.length, start + emoji.length);
+  };
+
+  const react = (emoji: string) => void room.sendReaction(emoji);
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key !== "Escape" || event.nativeEvent.isComposing || !(picker || reply)) return;
+    event.stopPropagation();
+    if (picker) setPicker(false);
+    else room.setReply(null);
     input.current?.focus();
   };
 
@@ -48,25 +63,25 @@ export function Composer({ reply, onClearReply, onSend, onReact, autoFocus, comp
   };
 
   return (
-    <div className="jc-comp">
+    <div className="jc-comp" onKeyDown={onKeyDown}>
       {!compact && (
         <div className="jc-qr" role="group" aria-label="Quick reactions">
           {user.quick.map((emoji) => (
-            <button key={emoji} type="button" onClick={() => { onReact(emoji); prefs.recordRecent(emoji); }} aria-label={"React " + emoji}>{emoji}</button>
+            <button key={emoji} type="button" onClick={() => { react(emoji); prefs.recordRecent(emoji); }} aria-label={"React " + emoji}>{emoji}</button>
           ))}
         </div>
       )}
       {reply && (
         <div className="jc-chip">
           <span>Replying to <b>{reply.userName}</b>: {reply.text}</span>
-          <button className="jc-ib" type="button" aria-label="Cancel reply" onClick={onClearReply}><Icon name="x" /></button>
+          <button className="jc-ib" type="button" aria-label="Cancel reply" onClick={() => room.setReply(null)}><Icon name="x" /></button>
         </div>
       )}
       {picker && (
         <div className="jc-pop">
           <div className="row" role="group" aria-label="Send as reaction">
             {user.quick.map((emoji) => (
-              <button key={emoji} type="button" onClick={() => onReact(emoji)} aria-label={"React " + emoji}>{emoji}</button>
+              <button key={emoji} type="button" onClick={() => react(emoji)} aria-label={"React " + emoji}>{emoji}</button>
             ))}
           </div>
           <EmojiPicker recent={user.recent} favorites={user.favorites} onPick={insert} onToggleFavorite={toggleFavorite} autoFocus />
@@ -77,22 +92,19 @@ export function Composer({ reply, onClearReply, onSend, onReact, autoFocus, comp
           <button className="jc-ib" type="button" aria-label="Emoji" aria-pressed={picker} onClick={() => setPicker((open) => !open)}><Icon name="smile" /></button>
           <input
             ref={input}
-            value={text}
-            maxLength={500}
+            value={draft}
+            maxLength={maxLength}
             placeholder="Message the room"
             aria-label="Message"
             enterKeyHint="send"
-            onChange={(event) => { setText(event.target.value); if (event.target.value) room.notifyTyping(); }}
+            onChange={(event) => { room.setDraft(event.target.value); if (event.target.value) room.notifyTyping(); }}
             onBlur={() => room.stopTyping()}
             onKeyDown={(event) => {
-              event.stopPropagation();
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(); }
-              if (event.key === "Escape") { if (picker) setPicker(false); else if (reply) onClearReply(); }
             }}
-            onKeyUp={(event) => event.stopPropagation()}
           />
         </div>
-        <button className="jc-go" type="button" aria-label="Send" aria-disabled={!text.trim()} onClick={submit}><Icon name="send" /></button>
+        <button className="jc-go" type="button" aria-label="Send" aria-disabled={!draft.trim()} onClick={submit}><Icon name="send" /></button>
       </div>
     </div>
   );

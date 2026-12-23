@@ -101,6 +101,7 @@ export type SyncQuery = { afterSequence?: number; roomVersion?: string; waitSeco
 
 export type EventRequest = {
   type: string;
+  groupId?: string;
   clientEventId?: string;
   text?: string;
   replyTo?: { eventId: string; userId: string; userName: string; messagePreview: string; createdAt: string };

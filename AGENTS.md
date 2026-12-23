@@ -53,7 +53,7 @@ Restart the container after each deploy. Remove the container, network and volum
 ## Jellyfin Web quirks
 
 - **Header buttons are MUI.** Jellyfin 12 builds its header buttons as `IconButton` inside `Tooltip`, so themes and custom CSS style them through `MuiIconButton-root` and similar classes. The JellyChat header button copies the SyncPlay button's classes instead of styling itself. Copy Jellyfin's classes before writing new CSS for anything that sits next to Jellyfin's controls.
-- **The player listens on `document`.** Jellyfin's video player changes the volume on any `wheel` event and acts on key presses that reach `document`. JellyChat stops wheel events at its root and key events in its inputs. Anything new that scrolls or takes typing needs the same guard.
+- **The player listens on `document`.** Jellyfin's video player changes the volume on any `wheel` event and acts on key presses that reach `document`. The root element in `App.tsx` stops wheel events, all typing, Space, Enter and Escape. Anything new that renders outside that root needs the same guard.
 - **Jellyfin re-renders the page.** The header and player DOM get replaced on navigation. Find Jellyfin elements again through a `MutationObserver`, like `useHeaderSlot` does, instead of keeping references.
 - **The minimum server version.** `Jellyfin.Controller` and `Jellyfin.Model` are pinned to 12.0.0, and `targetAbi` in `build.yaml` is `12.0.0.0`. Raising them drops older 12.x servers, so change both together and only on purpose. Renovate leaves them alone.
 

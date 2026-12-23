@@ -13,7 +13,13 @@ type RoomState = {
   typing: string[];
   lastSequence: number;
   roomVersion: string;
+  /** The unsent message lives here, so it survives closing chat, opening settings and a locked room. */
+  draft: string;
+  reply: ChatMessage | null;
+  offline: boolean;
 };
+
+const emptyState: RoomState = { room: null, ready: false, items: [], typing: [], lastSequence: 0, roomVersion: "", draft: "", reply: null, offline: false };
 
 export type RoomDeps = {
   send: (event: EventRequest) => Promise<RoomEvent>;
@@ -46,7 +52,7 @@ function repeats(previous: PlaybackNotice, next: PlaybackNotice): boolean {
 }
 
 export class RoomStore {
-  private state: RoomState = { room: null, ready: false, items: [], typing: [], lastSequence: 0, roomVersion: "" };
+  private state: RoomState = emptyState;
   private readonly listeners = new Set<() => void>();
   private readonly signalListeners = new Set<(signal: RoomSignal) => void>();
   private events: RoomEvent[] = [];
@@ -57,6 +63,8 @@ export class RoomStore {
   private iAmTyping = false;
   private groupId = "";
   private firstSync = true;
+  private resending = false;
+  private resendAgain = false;
   private readonly now: () => number;
   private readonly makeId: () => string;
 
@@ -86,7 +94,7 @@ export class RoomStore {
       this.pending = [];
       this.typingUntil.clear();
       this.firstSync = true;
-      this.state = { ...this.state, lastSequence: 0 };
+      this.state = { ...this.state, lastSequence: 0, reply: null };
     }
 
     const backlog = this.firstSync;
@@ -146,7 +154,7 @@ export class RoomStore {
     this.groupId = "";
     this.firstSync = true;
     this.iAmTyping = false;
-    this.state = { room: null, ready: false, items: [], typing: [], lastSequence: 0, roomVersion: "" };
+    this.state = emptyState;
     this.emit();
   }
 
@@ -155,8 +163,31 @@ export class RoomStore {
     this.emit();
   }
 
-  async sendMessage(text: string, replyTo?: ChatMessage | null): Promise<void> {
-    const trimmed = text.trim();
+  setDraft = (draft: string): void => {
+    this.state = { ...this.state, draft };
+    this.emit();
+  };
+
+  setReply = (reply: ChatMessage | null): void => {
+    this.state = { ...this.state, reply };
+    this.emit();
+  };
+
+  setOffline(offline: boolean): void {
+    if (offline === this.state.offline) {
+      return;
+    }
+    this.state = { ...this.state, offline };
+    this.emit();
+    if (!offline) {
+      void this.resendFailed();
+    }
+  }
+
+  /** Send the draft, with the reply it belongs to. */
+  async sendDraft(): Promise<void> {
+    const trimmed = this.state.draft.trim();
+    const replyTo = this.state.reply;
     if (!trimmed) {
       return;
     }
@@ -176,28 +207,48 @@ export class RoomStore {
       status: "sending"
     };
     this.pending.push(message);
+    this.state = { ...this.state, draft: "", reply: null };
     this.stopTyping();
     this.rebuild();
     await this.deliver(message, clientEventId);
   }
 
-  async retry(key: string): Promise<void> {
+  private async resendFailed(): Promise<void> {
+    if (this.resending) {
+      this.resendAgain = true;
+      return;
+    }
+    this.resending = true;
+    do {
+      this.resendAgain = false;
+      for (const message of this.pending.filter((item) => item.status === "failed")) {
+        await this.retry(message.key);
+        if (message.status === "failed") break;
+      }
+    } while (this.resendAgain);
+    this.resending = false;
+  }
+
+  retry = async (key: string): Promise<void> => {
     const message = this.pending.find((item) => item.key === key);
-    if (!message) {
+    if (!message || message.status !== "failed") {
       return;
     }
     message.status = "sending";
     this.rebuild();
     await this.deliver(message, key.replace("client:", ""));
-  }
+  };
 
   private async deliver(message: ChatMessage, clientEventId: string): Promise<void> {
+    const startedOffline = this.state.offline;
     try {
-      const stored = await this.deps.send({ type: "chat.message", clientEventId, text: message.text, replyTo: message.replyTo || undefined });
+      const stored = await this.deps.send({ type: "chat.message", groupId: this.groupId, clientEventId, text: message.text, replyTo: message.replyTo || undefined });
       this.applySync({ room: this.state.room!, roomVersion: this.state.roomVersion, events: [stored] }, false);
     } catch {
       message.status = "failed";
       this.rebuild();
+      // The connection came back while this was still failing, so the resend missed it.
+      if (startedOffline && !this.state.offline) void this.resendFailed();
     }
   }
 

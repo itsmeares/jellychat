@@ -11,7 +11,7 @@ describe("backoffMs", () => {
     expect(backoffMs(new ApiError(409, ""), 1)).toBe(5000);
     expect(backoffMs(new Error("x"), 1)).toBe(1000);
     expect(backoffMs(new Error("x"), 3)).toBe(4000);
-    expect(backoffMs(new Error("x"), 20)).toBe(30000);
+    expect(backoffMs(new Error("x"), 20)).toBe(10000);
   });
 });
 
@@ -51,19 +51,26 @@ describe("SyncLoop", () => {
 
   it("backs off after an error and recovers", async () => {
     const waits: number[] = [];
+    const offline: boolean[] = [];
+    const order: string[] = [];
+    const holds: Array<number | undefined> = [];
     let calls = 0;
     let loop: SyncLoop;
     loop = new SyncLoop({
       signedIn: () => true,
       isHidden: () => false,
       cursor: () => ({ afterSequence: 0, roomVersion: "" }),
-      fetchSync: async () => { calls++; if (calls <= 2) throw new Error("down"); loop.stop(); return response(true); },
-      onResponse: () => undefined,
+      fetchSync: async (query) => { holds.push(query.waitSeconds); calls++; if (calls === 2 || calls === 3) throw new Error("down"); if (calls === 4) loop.stop(); return response(true); },
+      onResponse: () => order.push("room"),
+      onOffline: (value) => { offline.push(value); order.push(value ? "lost" : "back"); },
       sleep: async (ms) => { waits.push(ms); }
     });
     loop.start();
-    await vi.waitFor(() => expect(calls).toBe(3));
+    await vi.waitFor(() => expect(calls).toBe(4));
     expect(waits).toEqual([1000, 2000]);
+    expect(offline).toEqual([false, true, false]);
+    expect(order).toEqual(["room", "back", "lost", "room", "back"]);
+    expect(holds).toEqual([0, 25, 0, 0]);
   });
 
   it("gives up on a stalled request and backs off", async () => {
