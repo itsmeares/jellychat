@@ -248,7 +248,9 @@ public class JellyChatEventStore
                 return true;
             }
 
-            if ((stored.UserId != userId && (text is not null || !IsOwner(state, userId))) || (text is not null && stored.Gif is not null))
+            bool mine = stored.UserId == userId;
+            bool allowed = text is null ? mine || IsOwner(state, userId) : mine && stored.Gif is null;
+            if (!allowed)
             {
                 return false;
             }
