@@ -42,6 +42,22 @@ describe("RoomStore", () => {
     expect(rows).toEqual([["seek", 20, ""], ["seek", null, ""], ["next", null, "Two"], ["next", null, "Three"], ["pause", null, ""], ["pause", null, ""]]);
   });
 
+  it("counts what others wrote while chat was closed and marks where it starts", () => {
+    const s = store();
+    const kinds = () => s.getState().items.map((item) => item.kind);
+    s.applySync(sync([event({ sequence: 1 })]));
+    expect([s.getState().unread, kinds()]).toEqual([0, ["group"]]);
+    s.applySync(sync([event({ sequence: 2, userId: "me" }), event({ sequence: 3 }), event({ sequence: 4 })]));
+    expect([s.getState().unread, kinds()]).toEqual([2, ["group", "group", "new", "group"]]);
+    s.applySync(sync([event({ id: "e4", sequence: 5, type: "message.update", deleted: true })]));
+    expect(s.getState().unread).toBe(1);
+    s.setLooking(true);
+    s.applySync(sync([event({ sequence: 6 })]));
+    expect([s.getState().unread, kinds()]).toEqual([0, ["group", "group", "new", "group"]]);
+    s.setLooking(false);
+    expect(kinds()).not.toContain("new");
+  });
+
   it("does not duplicate events seen twice", () => {
     const s = store();
     s.applySync(sync([event({ sequence: 1 })]));

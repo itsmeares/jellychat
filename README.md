@@ -21,6 +21,7 @@ Film: "Sintel", (c) 2010 Blender Foundation, [CC BY 3.0](https://creativecommons
 - Mention someone with `@`, open links in a new tab, and click a movie time such as `1:23:45` to move the whole room there.
 - Edit your last message with the up arrow, and delete your own messages. The room owner can delete anyone's.
 - See who is here with their Jellyfin pictures, and who the room is waiting for while someone loads.
+- The browser tab shows how many messages you missed, and a line in chat shows where they start. A sound for new messages is off until you turn it on.
 - Quick emoji that float over the video, a searchable emoji picker, favorites and recent emoji.
 - Playback rows for play, pause, seek, start and the next item in the queue, with the name of the person who did it, on any app.
 - Optional per-room password owned by the SyncPlay group owner.
@@ -101,7 +102,7 @@ Other native Jellyfin clients that do not use Jellyfin Web are not JellyChat tar
 
 ## How it stays light
 
-A client sends about one request every 25 seconds while idle. The server holds a long poll open and answers as soon as a message, a reaction, a playback event or a room change arrives. Messages go out as normal POST requests. The tab pauses its requests while hidden.
+A client sends about one request every 25 seconds while idle. The server holds a long poll open and answers as soon as a message, a reaction, a playback event or a room change arrives. Messages go out as normal POST requests. A hidden tab keeps asking while you are in a room, so it can count new messages, and pauses otherwise.
 
 ## Documentation
 

@@ -111,7 +111,7 @@ export class PrefsStore {
   }
 
   resetUser(): void {
-    const keep = { quick: this.state.user.quick, favorites: this.state.user.favorites, recent: this.state.user.recent };
+    const keep = { sound: this.state.user.sound, quick: this.state.user.quick, favorites: this.state.user.favorites, recent: this.state.user.recent };
     this.updateUser({ ...defaultUserPrefs(), ...keep });
   }
 

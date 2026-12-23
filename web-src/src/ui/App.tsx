@@ -12,6 +12,7 @@ import { useServices } from "./context";
 import { useStore } from "./hooks";
 import { usePhoneSplit } from "./phone";
 import { usePlayer } from "./player";
+import { playSound, useTitleCount } from "./signs";
 
 const toastMs = 5000;
 const idleHideMs = 7000;
@@ -26,7 +27,7 @@ export function App() {
   const inGroup = !!roomState.room?.inGroup;
   const groupId = roomState.room?.groupId;
   const [mode, setMode] = useState<Mode>("quiet");
-  const [unread, setUnread] = useState(0);
+  const { unread } = roomState;
   const [latest, setLatest] = useState<Latest | null>(null);
   const [target, setTarget] = useState<HTMLElement>(portalTarget);
   const lastActivity = useRef(Date.now());
@@ -37,7 +38,7 @@ export function App() {
   const floating = resolved.layout === "floating";
   const open = mode === "open";
 
-  const openChat = useCallback(() => { setMode("open"); setUnread(0); lastActivity.current = Date.now(); }, []);
+  const openChat = useCallback(() => { setMode("open"); lastActivity.current = Date.now(); }, []);
   const closeChat = useCallback(() => setMode("quiet"), []);
   const toggle = useCallback(() => (modeRef.current === "open" ? closeChat() : openChat()), [openChat, closeChat]);
 
@@ -48,19 +49,27 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    setUnread(0);
     setLatest(null);
     if (!inGroup) setMode("quiet");
   }, [inGroup, groupId]);
 
   useEffect(() => room.onSignal((signal) => {
     if (signal.kind === "deleted") setLatest((shown) => (shown?.id === signal.id ? null : shown));
-    if (signal.kind !== "message" || signal.mine || modeRef.current === "open") return;
-    setUnread((count) => count + 1);
-    if (floating) return;
+    if (signal.kind !== "message" || signal.mine) return;
+    if (prefs.getState().user.sound) playSound();
+    if (floating || modeRef.current === "open") return;
     setLatest({ id: signal.event.id, userId: signal.event.userId, name: signal.event.userName || "Someone", text: signal.event.text });
     setMode("toast");
-  }), [room, floating]);
+  }), [room, prefs, floating]);
+
+  useEffect(() => {
+    const look = () => room.setLooking(open && !document.hidden);
+    look();
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
+  }, [room, open]);
+
+  useTitleCount(unread);
 
   useEffect(() => {
     if (mode !== "toast") return;

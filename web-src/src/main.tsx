@@ -25,7 +25,8 @@ function start(): void {
     fetchSync: (query, signal) => api.sync(query, signal),
     onResponse: (response) => room.applySync(response),
     cursor: () => ({ afterSequence: room.getState().lastSequence, roomVersion: room.getState().roomVersion }),
-    isHidden: () => document.hidden,
+    // In a room a hidden tab still counts new messages.
+    isHidden: () => document.hidden && !room.getState().room?.inGroup,
     onOffline: (offline) => room.setOffline(offline)
   });
 

@@ -6,6 +6,7 @@ import { Row, Seg, Toggle } from "./Controls";
 import { EmojiPicker } from "./EmojiPicker";
 import { useServices } from "./context";
 import { useStore } from "./hooks";
+import { playSound } from "./signs";
 
 export function Settings({ room, onRoom }: { room: RoomInfo; onRoom: (room: RoomInfo) => void }) {
   const { prefs } = useServices();
@@ -32,12 +33,15 @@ export function Settings({ room, onRoom }: { room: RoomInfo; onRoom: (room: Room
   return (
     <div className="jc-set">
       <h5>Look</h5>
-      {lock && <p className="lock">The server owner set the look for everyone. You can still change width, side and quick emoji.</p>}
+      {lock && <p className="lock">The server owner set the look for everyone. You can still change width, side, sound and quick emoji.</p>}
       <div className="stack">
         <Seg<UserTheme> full disabled={lock} value={lock ? server.theme : user.theme} onChange={(theme) => prefs.updateUser({ theme })} options={[["jellyfin", "Jellyfin"], ["violet", "Violet"], ["server", "Server default"]]} />
         <Seg<Layout> full disabled={lock} value={resolved.layout} onChange={(layout) => prefs.updateUser({ layout })} options={[["docked", "Beside the movie"], ["floating", "On the movie"]]} />
       </div>
       {resolved.layout === "floating" && <Row label="Hide while watching"><Toggle label="Hide while watching" disabled={lock} checked={resolved.autoHide} onChange={(autoHide) => prefs.updateUser({ autoHide })} /></Row>}
+
+      <h5>New messages</h5>
+      <Row label="Play a sound"><Toggle label="Play a sound for new messages" checked={user.sound} onChange={(sound) => { prefs.updateUser({ sound }); if (sound) playSound(); }} /></Row>
 
       <div className="jc-wide">
         <h5>This device</h5>
