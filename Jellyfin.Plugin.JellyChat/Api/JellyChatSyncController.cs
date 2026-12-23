@@ -75,7 +75,7 @@ public class JellyChatSyncController : ControllerBase
             IReadOnlyList<JellyChatEvent> events = [];
             if (caller.Room is not null && room.Authorized)
             {
-                _eventStore.TryGetRecent(caller.Room, caller.Session.Id, caller.UserId, afterSequence, JellyChatEventsController.DefaultEventLimit, out events);
+                _eventStore.TryGetRecent(caller.Room, caller.Session.Id, caller.UserId, afterSequence, JellyChatEventsController.MaxEventLimit, out events);
             }
 
             string version = ComputeVersion(room);

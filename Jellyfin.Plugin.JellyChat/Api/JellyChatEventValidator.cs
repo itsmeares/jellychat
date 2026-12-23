@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Jellyfin.Plugin.JellyChat.Infrastructure;
 
 namespace Jellyfin.Plugin.JellyChat.Api;
@@ -79,6 +80,12 @@ internal static class JellyChatEventValidator
                 error = "Unsupported event type.";
                 return false;
         }
+    }
+
+    internal static bool TryNormalizeReaction(string? value, out string emoji)
+    {
+        emoji = Normalize(value) ?? string.Empty;
+        return emoji.Length is > 0 and <= MaxEmojiLength && !emoji.Any(char.IsLetter);
     }
 
     private static bool TryApplyText(

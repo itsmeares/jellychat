@@ -551,6 +551,95 @@ public sealed class JellyChatEventStoreTests
         Assert.Empty(events);
     }
 
+    [Fact]
+    public void ReactionsStayOnTheMessageAndReachEveryone()
+    {
+        var store = new JellyChatEventStore();
+        var room = CreateRoom(("owner", OwnerUserId), ("second", SecondUserId));
+        Assert.True(store.TryAddOrGet(room, CreateEvent(room.GroupId, "owner", OwnerUserId, "chat.message"), out var message));
+        var owner = new JellyChatReactionUser(OwnerUserId, "Owner");
+        var second = new JellyChatReactionUser(SecondUserId, "Second");
+
+        Assert.True(store.TrySetReaction(room, "second", second, message.Id, "❤️", true, out _));
+        Assert.True(store.TrySetReaction(room, "owner", owner, message.Id, "❤️", true, out var update));
+        Assert.True(store.TrySetReaction(room, "owner", owner, message.Id, "❤️", true, out var repeated));
+
+        Assert.Equal(update!.Sequence, repeated!.Sequence);
+        Assert.True(store.TryGetRecent(room, "second", SecondUserId, message.Sequence, 200, out var news));
+        var only = Assert.Single(news);
+        Assert.Equal("message.update", only.Type);
+        Assert.Equal(message.Id, only.Id);
+        Assert.Equal([second, owner], Assert.Single(only.Reactions).Users);
+
+        Assert.True(store.TrySetReaction(room, "owner", owner, message.Id, "❤️", false, out _));
+        Assert.True(store.TrySetReaction(room, "second", second, message.Id, "❤️", false, out var cleared));
+        Assert.Empty(cleared!.Reactions);
+    }
+
+    [Fact]
+    public void ReactionsNeedAnUnlockedRoomAndAnExistingChatMessage()
+    {
+        var store = new JellyChatEventStore(TestHash);
+        var room = CreateRoom(("owner", OwnerUserId), ("second", SecondUserId));
+        Assert.True(store.TryAddOrGet(room, CreateEvent(room.GroupId, "owner", OwnerUserId, "chat.message"), out var message));
+        Assert.True(store.TryAddOrGet(room, CreateEvent(room.GroupId, "owner", OwnerUserId, "reaction.emoji"), out var floating));
+        Assert.True(store.TrySetPassword(room, "owner", OwnerUserId, "secret", out _));
+        var third = CreateRoom(room.GroupId, ("owner", OwnerUserId), ("second", SecondUserId), ("third", ThirdUserId));
+
+        Assert.False(store.TrySetReaction(third, "third", new JellyChatReactionUser(ThirdUserId, "Third"), message.Id, "🔥", true, out _));
+        var owner = new JellyChatReactionUser(OwnerUserId, "Owner");
+        Assert.True(store.TrySetReaction(third, "owner", owner, Guid.NewGuid(), "🔥", true, out var missing));
+        Assert.Null(missing);
+        Assert.True(store.TrySetReaction(third, "owner", owner, floating.Id, "🔥", true, out missing));
+        Assert.Null(missing);
+    }
+
+    [Fact]
+    public void OneMessageTakesTwentyDifferentEmoji()
+    {
+        var store = new JellyChatEventStore();
+        var room = CreateRoom(("owner", OwnerUserId));
+        Assert.True(store.TryAddOrGet(room, CreateEvent(room.GroupId, "owner", OwnerUserId, "chat.message"), out var message));
+        var owner = new JellyChatReactionUser(OwnerUserId, "Owner");
+
+        JellyChatEvent? last = null;
+        for (int index = 0; index < 25; index++)
+        {
+            Assert.True(store.TrySetReaction(room, "owner", owner, message.Id, char.ConvertFromUtf32(0x1F600 + index), true, out last));
+        }
+
+        Assert.Equal(20, last!.Reactions.Count);
+    }
+
+    [Fact]
+    public void FloatingEmojiDoNotPushChatOutOfMemory()
+    {
+        var store = new JellyChatEventStore();
+        var room = CreateRoom(("owner", OwnerUserId));
+        Assert.True(store.TryAddOrGet(room, CreateEvent(room.GroupId, "owner", OwnerUserId, "chat.message"), out var message));
+
+        for (int index = 0; index < 300; index++)
+        {
+            Assert.True(store.TryAddOrGet(room, CreateEvent(room.GroupId, "owner", OwnerUserId, "reaction.emoji"), out _));
+        }
+
+        Assert.True(store.TryGetRecent(room, "owner", OwnerUserId, null, 200, out var events));
+        Assert.Equal(message.Id, events[0].Id);
+        Assert.Equal(21, events.Count);
+    }
+
+    [Theory]
+    [InlineData("👍", true)]
+    [InlineData("1️⃣", true)]
+    [InlineData(" ❤️ ", true)]
+    [InlineData("hello", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void OnlyEmojiCanGoOnAMessage(string? value, bool expected)
+    {
+        Assert.Equal(expected, JellyChatEventValidator.TryNormalizeReaction(value, out _));
+    }
+
     private static JellyChatSyncPlayRoomSnapshot CreateRoom(params (string SessionId, Guid UserId)[] participants)
     {
         return CreateRoom(Guid.NewGuid(), participants);

@@ -119,6 +119,39 @@ public class JellyChatEventsController : ControllerBase
             : StatusCode(StatusCodes.Status403Forbidden, "JellyChat room is locked.");
     }
 
+    /// <summary>
+    /// Puts the caller's emoji on a chat message, or takes it off.
+    /// </summary>
+    /// <param name="eventId">The message.</param>
+    /// <param name="request">The emoji and whether it should be on the message.</param>
+    /// <returns>The message with its current reactions.</returns>
+    [HttpPut("Events/{eventId:guid}/Reaction")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public ActionResult<JellyChatEvent> SetReaction(Guid eventId, [FromBody, Required] JellyChatReactionRequest request)
+    {
+        if (!JellyChatEventValidator.TryNormalizeReaction(request?.Emoji, out string emoji))
+        {
+            return BadRequest("Emoji is required.");
+        }
+
+        if (!_callerResolver.TryResolve(User, Request.Headers, request!.SenderSessionId, out var caller, out int status, out string error))
+        {
+            return StatusCode(status, error);
+        }
+
+        var user = new JellyChatReactionUser(caller.UserId, _callerResolver.ResolveSenderName(caller.UserId, caller.Session));
+        if (caller.Room is null || !_eventStore.TrySetReaction(caller.Room, caller.Session.Id, user, eventId, emoji, request.Active, out var message))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, "JellyChat room is locked.");
+        }
+
+        return message is null ? NotFound("The message is gone.") : Ok(message);
+    }
+
     private static bool MatchesRoom(string? requestedGroupId, Guid activeGroupId)
     {
         return string.IsNullOrWhiteSpace(requestedGroupId)
