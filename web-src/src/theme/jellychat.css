@@ -3,7 +3,9 @@
   --jc-bg:var(--jf-palette-background-default,#101010);--jc-surf:var(--jf-palette-background-paper,#202020);--jc-pop:color-mix(in srgb,var(--jc-bg) 89%,var(--jc-tx));
   --jc-tx:var(--jf-palette-text-primary,#fff);--jc-mu:var(--jf-palette-text-secondary,rgba(255,255,255,.7));--jc-line:var(--jf-palette-divider,rgba(255,255,255,.12));
   --jc-ac:var(--jf-palette-primary-main,#00a4dc);--jc-acfg:var(--jf-palette-primary-contrastText,#fff);--jc-soft:color-mix(in srgb,var(--jc-ac) 24%,transparent);--jc-hover:color-mix(in srgb,var(--jc-tx) 8%,transparent);
-  --jc-warn:#f0c36a;--jc-rad:4px;--jc-in:4px;--jc-card:4px;--jc-blur:0px;--jc-shadow:0 14px 40px rgba(0,0,0,.5);
+  /* Light on dark, dark on light. The text color tells which it is. */
+  --jc-warn:hsl(from var(--jc-tx) 40 82% clamp(28,l,68));--jc-bad:hsl(from var(--jc-tx) 2 94% clamp(38,l,73));
+  --jc-rad:4px;--jc-in:4px;--jc-card:4px;--jc-blur:0px;--jc-shadow:0 14px 40px rgba(0,0,0,.5);
   font-size:14px;line-height:1.4;font-family:inherit;color:var(--jc-tx);-webkit-font-smoothing:antialiased;box-sizing:border-box;
 }
 .jc[data-theme="violet"]{
@@ -84,8 +86,8 @@
 .jc-m{position:relative;width:100%}
 .jc-m p{margin:0;padding:1px 0;font-size:15px;line-height:1.45;word-break:break-word;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
 .jc-m[data-status="sending"] p{opacity:.6}
-.jc-m[data-status="failed"] p{color:#fb7e79}
-.jc-fail{all:unset;cursor:pointer;font-size:11.5px;color:#fb7e79;padding:2px 0}
+.jc-m[data-status="failed"] p{color:var(--jc-bad)}
+.jc-fail{all:unset;cursor:pointer;font-size:11.5px;color:var(--jc-bad);padding:2px 0}
 .jc-m.hl p{border-radius:4px;box-shadow:0 0 0 2px var(--jc-ac)}
 .jc-quote{display:block;border:0;text-align:left;cursor:pointer;font-size:13px;color:var(--jc-mu);margin:2px 0 2px;padding:1px 0 1px 8px;border-left:2px solid var(--jc-line);background:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jc-quote b{color:var(--jc-tx);font-weight:600;margin-right:5px}
@@ -94,7 +96,7 @@
 .jc-tb button{all:unset;cursor:pointer;display:grid;place-items:center;width:28px;height:28px;border-radius:var(--jc-rad);color:var(--jc-mu)}
 .jc-tb button:hover{color:var(--jc-tx)}.jc .jc-tb .jc-i{width:14px;height:14px}
 .jc-tb .q{font-size:15px}
-.jc-tb .sure{width:auto;padding:0 10px;font-size:12.5px;font-weight:600;color:#fb7e79}.jc-tb .sure:hover{color:#fb7e79}
+.jc-tb .sure{width:auto;padding:0 10px;font-size:12.5px;font-weight:600;color:var(--jc-bad)}.jc-tb .sure:hover{color:var(--jc-bad)}
 .jc-m a{color:inherit;text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px}.jc-m a:hover{text-decoration-thickness:2px}
 .jc-at,.jc-m .jc-time{padding:0 4px;border-radius:4px;background:var(--jc-soft);font-weight:600;white-space:nowrap}
 .jc .jc-time{border:0;margin:0;font:inherit;color:inherit;cursor:pointer;font-variant-numeric:tabular-nums}
@@ -138,7 +140,7 @@
 .jc[data-style="bubbles"] .jc-m{width:auto;max-width:100%}
 .jc[data-style="bubbles"] .jc-m p{width:fit-content;padding:8px 14px;line-height:1.4;background:var(--jc-surf);border-radius:calc(var(--jc-rad)*.4) var(--jc-rad) var(--jc-rad) calc(var(--jc-rad)*.4)}
 .jc[data-style="bubbles"] .jc-m.first p{border-top-left-radius:var(--jc-rad)}.jc[data-style="bubbles"] .jc-m.last p{border-bottom-left-radius:var(--jc-rad)}
-.jc[data-style="bubbles"] .jc-m[data-status="failed"] p{box-shadow:0 0 0 1.5px #fb7e79}
+.jc[data-style="bubbles"] .jc-m[data-status="failed"] p{box-shadow:0 0 0 1.5px var(--jc-bad)}
 .jc[data-style="bubbles"] .jc-m.hl p{box-shadow:0 0 0 2px var(--jc-tx)}
 .jc[data-style="bubbles"] .jc-g.mine{--jc-in-mine:rgba(255,255,255,.22)}
 .jc[data-style="bubbles"] .jc-g.mine .jc-m p{background:var(--jc-ac);color:var(--jc-acfg)}
@@ -185,7 +187,8 @@
 .jc-gifs img{display:block;width:100%;height:100%;object-fit:cover}
 .jc-gifs:has(+.none){display:none}
 .jc .jc-ib[aria-label="GIF"] .jc-i{width:22px;height:22px;stroke-width:1.8}
-.jc-giphy{align-self:flex-end;flex:none}
+/* GIPHY's mark is white, so it gets a dark plate on a light theme. */
+.jc-giphy{align-self:flex-end;flex:none;box-sizing:content-box;margin:-4px -4px -4px 0;padding:4px 8px;border-radius:4px;background:hsl(from var(--jc-tx) 0 0% 7% / clamp(0,(60 - l)/40,1))}
 .jc .jc-names{padding:6px;gap:0}
 .jc-names button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;height:40px;padding:0 10px;border-radius:var(--jc-in);font-size:14.5px;flex:none}
 .jc-names button[aria-selected="true"]{background:var(--jc-soft)}
@@ -234,7 +237,7 @@
 .jc-btn:hover{background:var(--jc-soft)}.jc-btn.pri{background:var(--jc-ac);color:var(--jc-acfg)}
 .jc-pwd{display:flex;gap:8px}.jc-pwd input{flex:1;min-width:0;height:34px;border:0;outline:0;border-radius:var(--jc-in);background:var(--jc-hover);color:var(--jc-tx);padding:0 14px;font:inherit}
 .jc-locked{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px;text-align:center}
-.jc-locked p{margin:0;color:var(--jc-mu);font-size:13px}.jc-err{color:#fb7e79!important}
+.jc-locked p{margin:0;color:var(--jc-mu);font-size:13px}.jc-err{color:var(--jc-bad)!important}
 
 /* On the movie */
 .jc-lines{--jc-tx:#fff;position:fixed;bottom:36px;width:min(400px,calc(100vw - 32px));z-index:1248;display:flex;flex-direction:column;align-items:flex-start;pointer-events:none;transition:bottom .25s ease}
