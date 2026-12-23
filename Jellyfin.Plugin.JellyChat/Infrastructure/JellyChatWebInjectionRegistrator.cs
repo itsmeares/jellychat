@@ -2,6 +2,7 @@ using System;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Jellyfin.Plugin.JellyChat.Infrastructure;
@@ -17,6 +18,7 @@ public class JellyChatWebInjectionRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<JellyChatEventStore>();
         serviceCollection.AddSingleton<JellyChatSyncPlayStateResolver>();
         serviceCollection.AddSingleton<JellyChatCallerResolver>();
+        serviceCollection.Configure<MvcOptions>(static options => options.Filters.Add<JellyChatSyncPlayActionFilter>());
         serviceCollection.AddHostedService<JellyChatRoomLifecycleService>();
         serviceCollection.AddSingleton<JellyChatAssetProvider>();
         serviceCollection.AddSingleton<IStartupFilter, JellyChatWebInjectionStartupFilter>();

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { currentUserId } from "../core/api";
 import { isEditable, portalTarget, syncPlayButton } from "../core/host";
-import type { PlaybackReport } from "../core/playback";
 import { Dock } from "./Dock";
 import { Floating, type FloatMode } from "./Floating";
 import { ReactionOverlay } from "./ReactionOverlay";
@@ -31,16 +30,7 @@ export function App() {
   modeRef.current = mode;
   const recent = useRef<Array<{ name: string; text: string }>>([]);
 
-  const report = useCallback((item: PlaybackReport) => {
-    void room.sendPlayback(`playback.${item.action}`, {
-      itemId: item.itemId,
-      itemName: item.itemName,
-      positionSeconds: item.positionSeconds,
-      fromPositionTicks: item.fromSeconds === undefined ? undefined : Math.round(item.fromSeconds * 10_000_000),
-      toPositionTicks: Math.round(item.positionSeconds * 10_000_000)
-    });
-  }, [room]);
-  const player = usePlayer(report, inGroup);
+  const player = usePlayer();
   const floating = resolved.layout === "floating";
   const open = mode === "open";
 
@@ -104,7 +94,7 @@ export function App() {
 
   const header = useHeaderSlot(true);
 
-  if (!inGroup) return <HeaderButton {...header} unread={0} open={false} idle onClick={() => document.querySelector<HTMLElement>(syncPlayButton)?.click()} />;
+  if (!inGroup) return <HeaderButton {...header} unread={0} open={false} idle onClick={() => syncPlayButton()?.click()} />;
 
   // Jellyfin's video player changes the volume on any wheel event that reaches document.
   const tree = (

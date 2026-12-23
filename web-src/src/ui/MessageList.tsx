@@ -13,7 +13,7 @@ type Props = {
   onRetry: (key: string) => void;
 };
 
-const playbackIcon = { start: "play", play: "play", pause: "pause", seek: "seek" } as const;
+const playbackIcon = { start: "play", next: "play", play: "play", pause: "pause", seek: "seek" } as const;
 
 function playbackText(item: Extract<TimelineItem, { kind: "playback" }>): string {
   const { notice } = item;
@@ -21,6 +21,7 @@ function playbackText(item: Extract<TimelineItem, { kind: "playback" }>): string
   if (notice.action === "pause") return `${name} paused at ${ticksToClock(notice.toTicks)}`;
   if (notice.action === "seek") return `${name} jumped to ${ticksToClock(notice.toTicks)}`;
   if (notice.action === "start") return `${name} started ${notice.itemName || "playback"}`;
+  if (notice.action === "next") return `Now playing ${notice.itemName || "the next item"}`;
   return `${name} resumed at ${ticksToClock(notice.toTicks)}`;
 }
 

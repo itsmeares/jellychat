@@ -68,7 +68,7 @@ export type ReplyTarget = {
   createdAt: string;
 };
 
-export type PlaybackAction = "start" | "play" | "pause" | "seek";
+export type PlaybackAction = "start" | "next" | "play" | "pause" | "seek";
 
 export type RoomEvent = {
   id: string;
@@ -81,7 +81,6 @@ export type RoomEvent = {
   replyTo: ReplyTarget | null;
   emoji: string;
   playbackAction: PlaybackAction | "";
-  fromTicks: number | null;
   toTicks: number | null;
   positionSeconds: number | null;
   itemName: string;
@@ -114,7 +113,6 @@ export type PlaybackNotice = {
   action: PlaybackAction;
   itemName: string;
   toTicks: number | null;
-  fromTicks: number | null;
 };
 
 export type TimelineItem =

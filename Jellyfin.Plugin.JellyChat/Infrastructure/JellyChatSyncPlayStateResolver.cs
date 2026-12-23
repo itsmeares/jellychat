@@ -139,7 +139,12 @@ public sealed class JellyChatSyncPlayStateResolver
                 }
             }
 
-            return new JellyChatSyncPlayRoomSnapshot(groupInfo.GroupId, groupInfo.GroupName, participants);
+            return new JellyChatSyncPlayRoomSnapshot(groupInfo.GroupId, groupInfo.GroupName, participants)
+            {
+                Playback = internalGroup is IGroupStateContext group
+                    ? new JellyChatSyncPlayPlayback(groupInfo.State, group.PlayQueue.GetPlayingItemPlaylistId(), group.PlayQueue.GetPlayingItemId(), group.PositionTicks)
+                    : null
+            };
         }
     }
 

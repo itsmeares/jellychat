@@ -106,11 +106,6 @@ export type EventRequest = {
   replyTo?: { eventId: string; userId: string; userName: string; messagePreview: string; createdAt: string };
   emoji?: string;
   isTyping?: boolean;
-  itemId?: string;
-  itemName?: string;
-  positionSeconds?: number;
-  fromPositionTicks?: number;
-  toPositionTicks?: number;
 };
 
 export const api = {

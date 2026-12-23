@@ -11,10 +11,10 @@ JellyChat is a Jellyfin 12 plugin that adds chat to SyncPlay watch parties. A .N
 ## Where code lives
 
 - `Jellyfin.Plugin.JellyChat/Api/` holds the HTTP routes: `/JellyChat/Sync` (one long poll for events, room and membership), `/JellyChat/Events`, `/JellyChat/Room`, `/JellyChat/Config` and `/JellyChat/Assets`.
-- `Jellyfin.Plugin.JellyChat/Infrastructure/` holds the in-memory event store, room access and password state, SyncPlay membership checks, and the middleware that adds the client to Jellyfin Web.
+- `Jellyfin.Plugin.JellyChat/Infrastructure/` holds the in-memory event store, room access and password state, SyncPlay membership checks, the filter that turns SyncPlay commands into playback rows, and the middleware that adds the client to Jellyfin Web.
 - `Jellyfin.Plugin.JellyChat/Configuration/` holds the admin page and plugin settings.
 - `Jellyfin.Plugin.JellyChat/Web/` holds the built `jellychat.js` and `jellychat.css`. They are generated, but committed, and CI checks that they match the source.
-- `web-src/src/core/` holds client state with no React: API calls, the sync loop, the room store, settings, playback tracking and the emoji catalog.
+- `web-src/src/core/` holds client state with no React: API calls, the sync loop, the room store, settings and the emoji catalog.
 - `web-src/src/ui/` holds the React UI. `App.tsx` decides what shows, `Triggers.tsx` has the header button, `Dock.tsx` and `Floating.tsx` are the two layouts.
 - `web-src/src/theme/jellychat.css` holds all client styles. Theme colors are `--jc-*` variables.
 - `scripts/` holds the dev deploy, release notes and screenshot scripts.

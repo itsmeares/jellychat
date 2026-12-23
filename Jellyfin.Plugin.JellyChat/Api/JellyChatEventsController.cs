@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Jellyfin.Plugin.JellyChat.Api;
 
 /// <summary>
-/// Chat, reaction, typing and playback event endpoints.
+/// Chat, reaction and typing event endpoints.
 /// </summary>
 [ApiController]
 [Route("JellyChat")]

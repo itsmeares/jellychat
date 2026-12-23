@@ -490,10 +490,6 @@ public sealed class JellyChatEventStoreTests
         {
             "chat.message",
             "reaction.emoji",
-            "playback.start",
-            "playback.play",
-            "playback.pause",
-            "playback.seek",
             "typing.update",
             "system.notice"
         })
@@ -501,6 +497,37 @@ public sealed class JellyChatEventStoreTests
             var roomEvent = CreateEvent(room.GroupId, "locked-session", SecondUserId, type);
             Assert.False(store.TryAddOrGet(room, roomEvent, out _));
         }
+    }
+
+    [Fact]
+    public void LockedSessionStillLeavesPlaybackRowsForTheRoom()
+    {
+        var store = new JellyChatEventStore();
+        var room = CreateRoom(("owner-session", OwnerUserId), ("locked-session", SecondUserId));
+        Assert.True(store.TrySetPassword(room, "owner-session", OwnerUserId, "secret", out _));
+
+        store.AddPlayback(room, CreateEvent(room.GroupId, "locked-session", SecondUserId, "playback.pause"));
+
+        Assert.True(store.TryGetRecent(room, "owner-session", OwnerUserId, null, 100, out var events));
+        Assert.Equal(SecondUserId, Assert.Single(events).UserId);
+        Assert.False(store.TryGetRecent(room, "locked-session", SecondUserId, null, 100, out _));
+    }
+
+    [Fact]
+    public void ManyPlaybackRowsDoNotPushTheChatOut()
+    {
+        var store = new JellyChatEventStore();
+        var room = CreateRoom(("owner-session", OwnerUserId));
+        Assert.True(store.TryAddOrGet(room, CreateEvent(room.GroupId, "owner-session", OwnerUserId, "chat.message"), out var message));
+
+        for (int index = 0; index < 300; index++)
+        {
+            store.AddPlayback(room, CreateEvent(room.GroupId, "owner-session", OwnerUserId, "playback.seek"));
+        }
+
+        Assert.True(store.TryGetRecent(room, "owner-session", OwnerUserId, null, 200, out var events));
+        Assert.Equal(51, events.Count());
+        Assert.Contains(events, stored => stored.Id == message!.Id);
     }
 
     [Fact]

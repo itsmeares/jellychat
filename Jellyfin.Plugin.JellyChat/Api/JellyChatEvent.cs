@@ -68,11 +68,6 @@ public class JellyChatEvent
     public string? PlaybackAction { get; set; }
 
     /// <summary>
-    /// Gets or sets the source playback position in ticks.
-    /// </summary>
-    public long? FromPositionTicks { get; set; }
-
-    /// <summary>
     /// Gets or sets the target playback position in ticks.
     /// </summary>
     public long? ToPositionTicks { get; set; }

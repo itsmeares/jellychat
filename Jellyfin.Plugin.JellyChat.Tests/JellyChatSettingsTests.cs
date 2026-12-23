@@ -94,13 +94,11 @@ public sealed class JellyChatSettingsTests
     }
 
     [Theory]
+    [InlineData("playback.start")]
     [InlineData("playback.pause")]
-    [InlineData("playback.play")]
-    public void PauseAndPlayKeepTheirPosition(string type)
+    [InlineData("playback.seek")]
+    public void ClientsCannotPostPlaybackRows(string type)
     {
-        var request = new JellyChatEventRequest { Type = type, ToPositionTicks = 3_000_000_000 };
-
-        Assert.True(JellyChatEventValidator.TryCreate(request, Guid.NewGuid(), Guid.NewGuid(), "alice", "s", out var roomEvent, out _));
-        Assert.Equal(3_000_000_000, roomEvent.ToPositionTicks);
+        Assert.False(JellyChatEventValidator.TryCreate(new JellyChatEventRequest { Type = type }, Guid.NewGuid(), Guid.NewGuid(), "alice", "s", out _, out _));
     }
 }

@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { headerHost, syncPlayButton } from "../core/host";
+import { syncPlayButton } from "../core/host";
 import { Icon } from "./icons";
 
-export type HeaderSlot = { slot: HTMLElement | null; hostClass: string };
+export type HeaderSlot = { slot: HTMLElement | null; hostClass: string; iconClass: string };
 
-// Jellyfin state classes like Mui-focusVisible belong to the SyncPlay button's own state.
+// These belong to the SyncPlay button itself: its state, and the names Jellyfin finds it by.
 function hostButtonClass(anchor: Element): string {
-  return [...anchor.classList].filter((name) => !name.startsWith("Mui-")).join(" ");
+  return [...anchor.classList].filter((name) => !name.startsWith("Mui-") && !["headerSyncButton", "syncButton"].includes(name)).join(" ");
 }
 
 export function useHeaderSlot(enabled: boolean): HeaderSlot {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
-  const [hostClass, setHostClass] = useState("");
+  const [host, setHost] = useState({ hostClass: "", iconClass: "" });
 
   useEffect(() => {
     if (!enabled) {
@@ -23,36 +23,40 @@ export function useHeaderSlot(enabled: boolean): HeaderSlot {
     element.id = "jellychat-header-slot";
     element.style.display = "contents";
     let frame = 0;
+    let watched: HTMLElement | null = null;
     const place = () => {
       frame = 0;
-      const host = headerHost();
-      if (!host) {
-        if (element.isConnected) element.remove();
+      const anchor = syncPlayButton();
+      if (anchor !== watched) {
+        watched = anchor;
+        hidden.disconnect();
+        if (anchor) hidden.observe(anchor, { attributes: true, attributeFilter: ["class"] });
+      }
+      if (!anchor?.parentElement || anchor.classList.contains("hide")) {
+        element.remove();
         return;
       }
-      const anchor = host.querySelector(syncPlayButton);
-      if (element.parentElement !== host || (anchor && element.nextElementSibling !== anchor)) {
-        host.insertBefore(element, anchor || host.firstChild);
-      }
-      if (anchor) {
-        element.style.color = getComputedStyle(anchor).color;
-        setHostClass(hostButtonClass(anchor));
-      }
+      if (element.nextElementSibling !== anchor) anchor.parentElement.insertBefore(element, anchor);
+      element.style.color = getComputedStyle(anchor).color;
+      const next = { hostClass: hostButtonClass(anchor), iconClass: anchor.querySelector("svg")?.getAttribute("class") || "" };
+      setHost((previous) => previous.hostClass === next.hostClass && previous.iconClass === next.iconClass ? previous : next);
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(place); };
+    const hidden = new MutationObserver(schedule);
     const observer = new MutationObserver(schedule);
     observer.observe(document.body, { childList: true, subtree: true });
     place();
     setSlot(element);
     return () => {
       observer.disconnect();
+      hidden.disconnect();
       if (frame) cancelAnimationFrame(frame);
       element.remove();
       setSlot(null);
     };
   }, [enabled]);
 
-  return { slot, hostClass };
+  return { slot, ...host };
 }
 
 // Jellyfin's header buttons use a 100 ms delayed tooltip under the button. This copies that behavior.
@@ -74,7 +78,17 @@ function useTooltip() {
   return { at, hide, show };
 }
 
-export function HeaderButton({ slot, hostClass, unread, open, idle, onClick }: HeaderSlot & { unread: number; open: boolean; idle?: boolean; onClick: () => void }) {
+// Jellyfin's own "chat" icon: an MUI icon in the modern header, the icon font in the legacy one.
+function HeaderIcon({ iconClass }: { iconClass: string }) {
+  if (!iconClass) return <span className="material-icons chat" aria-hidden="true" />;
+  return (
+    <svg className={iconClass} viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+      <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2M6 9h12v2H6zm8 5H6v-2h8zm4-6H6V6h12z" />
+    </svg>
+  );
+}
+
+export function HeaderButton({ slot, hostClass, iconClass, unread, open, idle, onClick }: HeaderSlot & { unread: number; open: boolean; idle?: boolean; onClick: () => void }) {
   const tip = useTooltip();
   if (!slot) return null;
   const label = idle ? "JellyChat. Join a SyncPlay group to chat." : unread ? `JellyChat, ${unread} new` : "JellyChat";
@@ -82,7 +96,6 @@ export function HeaderButton({ slot, hostClass, unread, open, idle, onClick }: H
     <>
       <button
         className={`${hostClass} jc-hbtn`.trim()}
-        data-idle={idle ? "1" : undefined}
         type="button"
         aria-label={label}
         aria-pressed={idle ? undefined : open}
@@ -92,7 +105,7 @@ export function HeaderButton({ slot, hostClass, unread, open, idle, onClick }: H
         onBlur={tip.hide}
         onClick={() => { tip.hide(); onClick(); }}
       >
-        <Icon name="chat" />
+        <HeaderIcon iconClass={iconClass} />
         {unread > 0 && <span className="jc-count">{unread > 9 ? "9+" : unread}</span>}
       </button>
       {tip.at && createPortal(
