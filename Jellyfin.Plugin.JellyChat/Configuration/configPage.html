@@ -37,6 +37,8 @@
             #JellyChatConfigPage .jc-vars { font: 12.5px/1.8 ui-monospace, Consolas, monospace; opacity: .8; columns: 2; }
             #JellyChatConfigPage .jc-save { display: flex; align-items: center; gap: 1em; margin-top: 2em; }
             #JellyChatConfigPage .jc-note { opacity: .75; }
+            #JellyChatConfigPage .jc-note ol { margin: .4em 0 0; padding-left: 1.6em; line-height: 1.7; }
+            #JellyChatConfigPage div.jc-note { margin-top: 1em; }
             #JellyChatConfigPage .pv { --bg: #17161f; --surf: #262431; --tx: #f1f0f7; --mu: #a5a2b8; --ac: #7060e6; --acfg: #fff; --rad: 14px; --in: 99px; --me: var(--ac); --mefg: var(--acfg); --line: rgba(255,255,255,.08); border-radius: 16px; background: var(--bg); color: var(--tx); font-size: 13.5px; line-height: 1.4; box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
             #JellyChatConfigPage .pvwrap { border-radius: 14px; padding: 16px; background: linear-gradient(135deg, #2b3350, #6b3a52 55%, #b8794a); }
             #JellyChatConfigPage .pv[data-glass="1"] { backdrop-filter: blur(var(--blur, 20px)) saturate(1.5); }
@@ -103,7 +105,17 @@
                     <div class="jc-row"><span>Where chat opens<small>Beside the movie makes the movie smaller. On the movie puts messages over the picture.</small></span><div class="jc-seg" data-field="DefaultLayout"><button type="button" data-v="docked">Beside the movie</button><button type="button" data-v="floating">On the movie</button></div></div>
                     <div class="jc-row"><span>Hide while watching<small>Chat on the movie closes after a few quiet seconds during playback.</small></span><div class="jc-seg" data-field="DefaultAutoHide"><button type="button" data-v="false">Off</button><button type="button" data-v="true">On</button></div></div>
                     <h3>GIFs</h3>
-                    <div class="jc-row"><label for="JellyChatGiphyKey">GIPHY API key<small>Turns on GIF search. Get a free key at <a is="emby-linkbutton" class="button-link" href="https://developers.giphy.com/dashboard/" target="_blank" rel="noopener noreferrer">developers.giphy.com</a> and pick API, not SDK. Leave it empty to turn GIFs off.</small></label><input id="JellyChatGiphyKey" type="text" autocomplete="off" spellcheck="false" maxlength="100"></div>
+                    <div class="jc-row"><label for="JellyChatGiphyKey">GIPHY API key<small>Turns on GIF search. Leave it empty to turn GIFs off.</small></label><input id="JellyChatGiphyKey" type="text" autocomplete="off" spellcheck="false" maxlength="100"></div>
+                    <div class="jc-note">
+                        To get a free key:
+                        <ol>
+                            <li>Open <a is="emby-linkbutton" class="button-link" href="https://developers.giphy.com/dashboard/" target="_blank" rel="noopener noreferrer">developers.giphy.com</a> and sign in, or create an account.</li>
+                            <li>Click <b>Create an API Key</b>, choose <b>API</b>, not SDK, and click <b>Next Step</b>.</li>
+                            <li>Enter an app name and a short description, and pick <b>Web</b> as the platform.</li>
+                            <li>Accept the terms and click <b>Create API Key</b>.</li>
+                            <li>Copy the key into the field above and save.</li>
+                        </ol>
+                    </div>
                     <p class="jc-note">Searches and GIFs load from GIPHY, so GIPHY sees the IP address of everyone in the room. Everyone who can sign in can also find the key. A free key allows 100 searches an hour for the whole server.</p>
                     <h3>Controls</h3>
                     <div class="jc-row"><span>Keyboard shortcut<small>Press C to open or close chat during a SyncPlay session.</small></span><div class="jc-seg" data-field="ShortcutEnabled"><button type="button" data-v="false">Off</button><button type="button" data-v="true">On</button></div></div>
