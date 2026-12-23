@@ -37,7 +37,7 @@ internal static class JellyChatEventValidator
             return false;
         }
 
-        if (!ArePositionsValid(request, out error) || !AreLengthsValid(request, out error))
+        if (!AreLengthsValid(request, out error))
         {
             return false;
         }
@@ -66,24 +66,6 @@ internal static class JellyChatEventValidator
                 return TryApplyText(request, roomEvent, "Text is required for system.notice.", allowReply: false, out error);
             case "reaction.emoji":
                 return TryApplyReaction(request, roomEvent, out error);
-            case "playback.start":
-                ApplyPlayback(request, roomEvent, "start");
-                return true;
-            case "playback.play":
-                ApplyPlayback(request, roomEvent, "play");
-                return true;
-            case "playback.pause":
-                ApplyPlayback(request, roomEvent, "pause");
-                return true;
-            case "playback.seek":
-                if (!request.FromPositionTicks.HasValue && !request.ToPositionTicks.HasValue)
-                {
-                    error = "playback.seek requires FromPositionTicks or ToPositionTicks.";
-                    return false;
-                }
-
-                ApplyPlayback(request, roomEvent, "seek");
-                return true;
             case "typing.update":
                 if (!request.IsTyping.HasValue)
                 {
@@ -162,15 +144,6 @@ internal static class JellyChatEventValidator
         return true;
     }
 
-    private static void ApplyPlayback(JellyChatEventRequest request, JellyChatEvent roomEvent, string action)
-    {
-        roomEvent.PlaybackAction = action;
-        roomEvent.FromPositionTicks = request.FromPositionTicks;
-        roomEvent.ToPositionTicks = request.ToPositionTicks;
-        roomEvent.ItemId = Normalize(request.ItemId);
-        roomEvent.ItemName = Normalize(request.ItemName);
-    }
-
     private static bool AreLengthsValid(JellyChatEventRequest request, out string error)
     {
         error = string.Empty;
@@ -189,21 +162,6 @@ internal static class JellyChatEventValidator
         else if ((request.ItemName?.Length ?? 0) > MaxItemNameLength)
         {
             error = "ItemName is too long.";
-        }
-
-        return error.Length == 0;
-    }
-
-    private static bool ArePositionsValid(JellyChatEventRequest request, out string error)
-    {
-        error = string.Empty;
-        if (request.FromPositionTicks < 0)
-        {
-            error = "FromPositionTicks must be zero or greater.";
-        }
-        else if (request.ToPositionTicks < 0)
-        {
-            error = "ToPositionTicks must be zero or greater.";
         }
         else if (request.PositionSeconds < 0)
         {

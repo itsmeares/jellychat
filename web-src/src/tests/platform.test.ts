@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { findVideo, isNativeShell, isVideoRoute } from "../core/host";
-import { itemIdFromSource } from "../core/playback";
 import { searchCatalog } from "../core/emoji/search";
 import { emojiCatalog } from "../core/emoji/catalog";
 import { normalizeServerConfig } from "../core/normalize";
@@ -13,14 +12,6 @@ describe("isNativeShell", () => {
   it("detects Jellyfin Desktop and Jellium style hosts", () => {
     expect(isNativeShell({ jmpInfo: { mode: "desktop" } } as never)).toBe(true);
     expect(isNativeShell({ NativeShell: {} } as never)).toBe(true);
-  });
-});
-
-describe("itemIdFromSource", () => {
-  it("reads the item id from stream URLs", () => {
-    expect(itemIdFromSource("http://x/Videos/75A6AA4F90F7E1600CA1B6266CA5EE63/stream.mp4?a=1")).toBe("75a6aa4f90f7e1600ca1b6266ca5ee63");
-    expect(itemIdFromSource("http://x/web/#/details?id=75a6aa4f90f7e1600ca1b6266ca5ee63")).toBe("75a6aa4f90f7e1600ca1b6266ca5ee63");
-    expect(itemIdFromSource("blob:http://x/abc")).toBe("");
   });
 });
 

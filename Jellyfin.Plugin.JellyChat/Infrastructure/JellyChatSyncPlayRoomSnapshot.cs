@@ -17,4 +17,6 @@ internal sealed class JellyChatSyncPlayRoomSnapshot
     public string GroupName { get; }
 
     public IReadOnlyList<JellyChatSyncPlayParticipant> Participants { get; }
+
+    public JellyChatSyncPlayPlayback? Playback { get; init; }
 }

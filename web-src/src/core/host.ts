@@ -18,10 +18,10 @@ export function portalTarget(): HTMLElement {
   return full && full !== document.documentElement && full !== document.body && !(full instanceof HTMLVideoElement) ? full : document.body;
 }
 
-export const syncPlayButton = 'button[aria-controls="app-sync-play-menu"]';
-
-export function headerHost(): HTMLElement | null {
-  return document.querySelector<HTMLElement>(syncPlayButton)?.parentElement || null;
+/** Jellyfin's SyncPlay button in the modern header, or in the header of its legacy and TV layouts. */
+export function syncPlayButton(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('button[aria-controls="app-sync-play-menu"]')
+    || document.querySelector<HTMLElement>(".skinHeader .headerSyncButton");
 }
 
 export function isPhonePortrait(): boolean {

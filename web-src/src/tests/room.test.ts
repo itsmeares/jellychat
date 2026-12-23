@@ -5,7 +5,7 @@ import type { RoomEvent, RoomInfo, SyncResponse } from "../core/types";
 const room: RoomInfo = { inGroup: true, groupId: "g1", groupName: "Night", sessionId: "s", participants: ["a", "b"], passwordProtected: false, authorized: true, isOwner: true };
 
 function event(partial: Partial<RoomEvent>): RoomEvent {
-  return { id: "e" + (partial.sequence ?? 1), sequence: 1, type: "chat.message", userId: "bob", userName: "Bob", createdAt: new Date().toISOString(), text: "hi", replyTo: null, emoji: "", playbackAction: "", fromTicks: null, toTicks: null, positionSeconds: null, itemName: "", clientEventId: "", isTyping: null, ...partial };
+  return { id: "e" + (partial.sequence ?? 1), sequence: 1, type: "chat.message", userId: "bob", userName: "Bob", createdAt: new Date().toISOString(), text: "hi", replyTo: null, emoji: "", playbackAction: "", toTicks: null, positionSeconds: null, itemName: "", clientEventId: "", isTyping: null, ...partial };
 }
 
 function sync(events: RoomEvent[], groupRoom = room): SyncResponse {
@@ -23,6 +23,18 @@ describe("RoomStore", () => {
     const items = s.getState().items;
     expect(items).toHaveLength(2);
     expect((items[0] as { messages: unknown[] }).messages).toHaveLength(2);
+  });
+
+  it("merges skipping ahead in steps and repeated next episode rows", () => {
+    const s = store();
+    const row = (sequence: number, action: RoomEvent["playbackAction"], more: Partial<RoomEvent> = {}) => event({ sequence, type: "playback." + action, playbackAction: action, ...more });
+    s.applySync(sync([
+      row(1, "seek", { toTicks: 10 }), row(2, "seek", { toTicks: 20 }), row(3, "seek", { userId: "cat", userName: "Cat" }),
+      row(4, "next", { itemName: "Two" }), row(5, "next", { itemName: "Two", userName: "Cat" }), row(6, "next", { itemName: "Three" }),
+      row(7, "pause"), row(8, "pause")
+    ]));
+    const rows = s.getState().items.map((item) => item.kind === "playback" ? [item.notice.action, item.notice.toTicks, item.notice.itemName] : []);
+    expect(rows).toEqual([["seek", 20, ""], ["seek", null, ""], ["next", null, "Two"], ["next", null, "Three"], ["pause", null, ""], ["pause", null, ""]]);
   });
 
   it("does not duplicate events seen twice", () => {

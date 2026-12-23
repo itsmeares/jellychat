@@ -1,5 +1,5 @@
 import type { EventRequest } from "./api";
-import type { ChatMessage, PlaybackAction, PlaybackNotice, ReplyTarget, RoomEvent, RoomInfo, SyncResponse, TimelineItem } from "./types";
+import type { ChatMessage, PlaybackNotice, ReplyTarget, RoomEvent, RoomInfo, SyncResponse, TimelineItem } from "./types";
 
 export type RoomSignal =
   | { kind: "message"; event: RoomEvent; mine: boolean }
@@ -36,6 +36,13 @@ function defaultId(): string {
 
 function previewOf(text: string): string {
   return text.replace(/\s+/g, " ").trim().slice(0, 140);
+}
+
+/** One row for someone skipping ahead in steps, and for several clients asking for the same next episode. */
+function repeats(previous: PlaybackNotice, next: PlaybackNotice): boolean {
+  if (previous.action !== next.action) return false;
+  if (next.action === "seek") return previous.userName === next.userName;
+  return next.action === "next" && previous.itemName === next.itemName;
 }
 
 export class RoomStore {
@@ -202,14 +209,6 @@ export class RoomStore {
     }
   }
 
-  async sendPlayback(type: `playback.${PlaybackAction}`, details: Omit<EventRequest, "type">): Promise<void> {
-    try {
-      await this.deps.send({ type, clientEventId: this.makeId(), ...details });
-    } catch {
-      /* playback notices are best effort */
-    }
-  }
-
   notifyTyping(): void {
     const at = this.now();
     if (this.iAmTyping && at - this.lastTypingSentAt < typingThrottleMs) {
@@ -299,9 +298,10 @@ export class RoomStore {
           createdAt: event.createdAt,
           action: event.playbackAction,
           itemName: event.itemName,
-          toTicks: event.toTicks,
-          fromTicks: event.fromTicks
+          toTicks: event.toTicks
         };
+        const previous = items[items.length - 1];
+        if (previous?.kind === "playback" && repeats(previous.notice, notice)) items.pop();
         items.push({ kind: "playback", key: notice.key, notice });
       }
     });

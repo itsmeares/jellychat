@@ -99,30 +99,21 @@ public class JellyChatEventStore
                 }
             }
 
-            var addedEvent = Snapshot(roomEvent);
-            addedEvent.Id = Guid.NewGuid();
-            addedEvent.Sequence = state.NextSequence;
-            addedEvent.CreatedAtUtc = DateTime.UtcNow;
-            state.NextSequence += 1;
-
-            if (string.Equals(addedEvent.Type, TypingUpdateEventType, StringComparison.Ordinal))
-            {
-                state.TypingBySession[addedEvent.SessionId] = addedEvent;
-                PruneTyping(state);
-                storedEvent = Snapshot(addedEvent);
-                SignalChange();
-                return true;
-            }
-
-            state.Events.Add(addedEvent);
-            if (state.Events.Count > MaxEventsPerGroup)
-            {
-                state.Events.RemoveRange(0, state.Events.Count - MaxEventsPerGroup);
-            }
-
-            storedEvent = Snapshot(addedEvent);
-            SignalChange();
+            storedEvent = StoreLocked(state, roomEvent);
             return true;
+        }
+    }
+
+    /// <summary>
+    /// Adds a playback row that the server saw itself. It needs no room access, because the caller wrote none of it.
+    /// </summary>
+    /// <param name="room">The room snapshot.</param>
+    /// <param name="roomEvent">The playback event.</param>
+    internal void AddPlayback(JellyChatSyncPlayRoomSnapshot room, JellyChatEvent roomEvent)
+    {
+        lock (_syncLock)
+        {
+            StoreLocked(ReconcileRoomLocked(room), roomEvent);
         }
     }
 
@@ -373,6 +364,32 @@ public class JellyChatEventStore
         }
     }
 
+    private JellyChatEvent StoreLocked(GroupRoomState state, JellyChatEvent roomEvent)
+    {
+        var addedEvent = Snapshot(roomEvent);
+        addedEvent.Id = Guid.NewGuid();
+        addedEvent.Sequence = state.NextSequence;
+        addedEvent.CreatedAtUtc = DateTime.UtcNow;
+        state.NextSequence += 1;
+
+        if (string.Equals(addedEvent.Type, TypingUpdateEventType, StringComparison.Ordinal))
+        {
+            state.TypingBySession[addedEvent.SessionId] = addedEvent;
+            PruneTyping(state);
+        }
+        else
+        {
+            state.Events.Add(addedEvent);
+            if (state.Events.Count > MaxEventsPerGroup)
+            {
+                state.Events.RemoveRange(0, state.Events.Count - MaxEventsPerGroup);
+            }
+        }
+
+        SignalChange();
+        return Snapshot(addedEvent);
+    }
+
     private void PruneUnlockFailures(DateTime now)
     {
         foreach (string sessionId in _unlockFailures
@@ -592,7 +609,6 @@ public class JellyChatEventStore
             ReplyTo = SnapshotReplyTarget(source.ReplyTo),
             Emoji = source.Emoji,
             PlaybackAction = source.PlaybackAction,
-            FromPositionTicks = source.FromPositionTicks,
             ToPositionTicks = source.ToPositionTicks,
             PositionSeconds = source.PositionSeconds,
             ItemId = source.ItemId,

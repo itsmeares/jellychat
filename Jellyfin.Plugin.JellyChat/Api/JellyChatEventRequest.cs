@@ -31,21 +31,6 @@ public class JellyChatEventRequest
     public string? Emoji { get; set; }
 
     /// <summary>
-    /// Gets or sets the playback action payload.
-    /// </summary>
-    public string? PlaybackAction { get; set; }
-
-    /// <summary>
-    /// Gets or sets the source playback position in ticks.
-    /// </summary>
-    public long? FromPositionTicks { get; set; }
-
-    /// <summary>
-    /// Gets or sets the target playback position in ticks.
-    /// </summary>
-    public long? ToPositionTicks { get; set; }
-
-    /// <summary>
     /// Gets or sets the playback position in seconds.
     /// </summary>
     public double? PositionSeconds { get; set; }

@@ -18,7 +18,7 @@ Film: "Big Buck Bunny", (c) 2008 Blender Foundation, [CC BY 3.0](https://creativ
 - Two built-in themes, Violet and Glass, plus one admin-only Custom theme with your own colors, corners and blur.
 - Docked layout that makes room beside the video, or a floating layout with a quiet button, toasts, a peek card and an open card.
 - Quick emoji reactions that float over the video, a searchable emoji picker, favorites and recent emoji.
-- Playback rows for play, pause, seek and start.
+- Playback rows for play, pause, seek, start and the next item in the queue, with the name of the person who did it, on any app.
 - Optional per-room password owned by the SyncPlay group owner.
 - Per-user settings saved on your Jellyfin account, so your look follows you between devices.
 - `C` keyboard shortcut to open and close chat.
