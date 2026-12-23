@@ -65,6 +65,8 @@ export type ReplyTarget = {
   createdAt: string;
 };
 
+export type EventReaction = { emoji: string; users: { id: string; name: string }[] };
+
 export type PlaybackAction = "start" | "next" | "play" | "pause" | "seek";
 
 export type RoomEvent = {
@@ -77,6 +79,7 @@ export type RoomEvent = {
   text: string;
   replyTo: ReplyTarget | null;
   emoji: string;
+  reactions: EventReaction[];
   playbackAction: PlaybackAction | "";
   toTicks: number | null;
   positionSeconds: number | null;
@@ -100,6 +103,7 @@ export type ChatMessage = {
   createdAt: string;
   replyTo: ReplyTarget | null;
   mine: boolean;
+  reactions: { emoji: string; names: string[]; mine: boolean }[];
   status: "sent" | "sending" | "failed";
 };
 

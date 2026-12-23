@@ -19,7 +19,7 @@ function start(): void {
   }
 
   const prefs = new PrefsStore();
-  const room = new RoomStore({ send: (event) => api.send(event), selfUserId: currentUserId });
+  const room = new RoomStore({ send: (event) => api.send(event), react: api.react, selfUserId: currentUserId });
   const loop = new SyncLoop({
     signedIn: isSignedIn,
     fetchSync: (query, signal) => api.sync(query, signal),

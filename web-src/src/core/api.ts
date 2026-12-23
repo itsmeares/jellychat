@@ -116,6 +116,9 @@ export const api = {
   async send(event: EventRequest): Promise<RoomEvent> {
     return normalizeEvent(await request("/JellyChat/Events", { method: "POST", body: event }));
   },
+  async react(eventId: string, emoji: string, active: boolean): Promise<RoomEvent> {
+    return normalizeEvent(await request(`/JellyChat/Events/${encodeURIComponent(eventId)}/Reaction`, { method: "PUT", body: { emoji, active } }));
+  },
   async config(): Promise<ServerConfig> {
     return normalizeServerConfig(await request("/JellyChat/Config"));
   },

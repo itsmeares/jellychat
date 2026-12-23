@@ -1,4 +1,4 @@
-import type { PlaybackAction, ReplyTarget, RoomEvent, RoomInfo, ServerConfig, SyncResponse } from "./types";
+import type { EventReaction, PlaybackAction, ReplyTarget, RoomEvent, RoomInfo, ServerConfig, SyncResponse } from "./types";
 
 type Bag = Record<string, unknown>;
 
@@ -61,6 +61,16 @@ function normalizeReply(value: unknown): ReplyTarget | null {
   };
 }
 
+function normalizeReactions(value: unknown): EventReaction[] {
+  return (Array.isArray(value) ? value : []).map((entry) => {
+    const users = pick(bag(entry), "Users");
+    return {
+      emoji: text(pick(bag(entry), "Emoji")),
+      users: (Array.isArray(users) ? users : []).map((user) => ({ id: normalizeId(text(pick(bag(user), "UserId"))), name: text(pick(bag(user), "UserName")) || "Someone" }))
+    };
+  });
+}
+
 export function normalizeEvent(value: unknown): RoomEvent {
   const source = bag(value);
   const action = text(pick(source, "PlaybackAction"));
@@ -74,6 +84,7 @@ export function normalizeEvent(value: unknown): RoomEvent {
     text: text(pick(source, "Text")),
     replyTo: normalizeReply(pick(source, "ReplyTo")),
     emoji: text(pick(source, "Emoji")),
+    reactions: normalizeReactions(pick(source, "Reactions")),
     playbackAction: oneOf<PlaybackAction | "">(action, ["start", "next", "play", "pause", "seek", ""], ""),
     toTicks: nullableNumber(pick(source, "ToPositionTicks")),
     positionSeconds: nullableNumber(pick(source, "PositionSeconds")),

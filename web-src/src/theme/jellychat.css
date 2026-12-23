@@ -92,10 +92,17 @@
 .jc-m:hover .jc-tb,.jc-tb:focus-within{opacity:1;pointer-events:auto}
 .jc-tb button{all:unset;cursor:pointer;display:grid;place-items:center;width:28px;height:28px;border-radius:var(--jc-rad);background:var(--jc-pop);box-shadow:0 0 0 1px var(--jc-line);color:var(--jc-mu)}
 .jc-tb button:hover{color:var(--jc-tx)}.jc .jc-tb .jc-i{width:14px;height:14px}
+.jc-tb .q{font-size:15px}
+.jc-rs{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 3px}
+.jc-rs button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 8px;border-radius:99px;background:var(--jc-hover);font-size:14px;line-height:1;text-shadow:none}
+.jc-rs button:hover{background:var(--jc-soft)}
+.jc-rs span{font-size:12px;font-weight:600;color:var(--jc-mu)}
+.jc-rs button[aria-pressed="true"]{background:var(--jc-soft);box-shadow:inset 0 0 0 1px var(--jc-ac)}.jc-rs button[aria-pressed="true"] span{color:var(--jc-tx)}
 @media (hover:none){
+  .jc-tb .q{font-size:19px}.jc-rs button{height:32px;padding:0 11px;font-size:16px}
   /* Invisible, not gone, so a keyboard can still reach the buttons. */
   .jc-m .jc-tb:not(:has(:focus-visible)){opacity:0;pointer-events:none}
-  .jc-m.tapped .jc-tb.jc-tb{display:flex;position:static;opacity:1;pointer-events:auto;gap:8px;margin:4px 0}
+  .jc-m.tapped .jc-tb.jc-tb{display:flex;flex-wrap:wrap;position:static;opacity:1;pointer-events:auto;gap:8px;margin:4px 0}
   .jc-tb button{width:38px;height:38px}
   .jc-log p{cursor:pointer}
 }
@@ -127,12 +134,15 @@
 .jc[data-style="bubbles"] .jc-sys{align-self:center;margin-top:12px;padding:5px 13px;border-radius:99px;background:var(--jc-hover);font-size:12px}
 .jc[data-style="bubbles"] .jc-sys .jc-i{position:static;width:12px;height:12px}
 @media (hover:hover){
-  .jc[data-style="bubbles"] .jc-g .jc-gb{max-width:calc(100% - 107px)}
+  .jc[data-style="bubbles"] .jc-g .jc-gb{max-width:calc(100% - 139px)}
+  .jc[data-style="bubbles"] .jc-tb .q{display:none}
   .jc[data-style="bubbles"] .jc-tb{top:50%;right:auto;left:100%;margin-left:6px;transform:translateY(-50%)}
   .jc[data-style="bubbles"] .jc-g.mine.r .jc-tb{left:auto;right:100%;margin:0 6px 0 0}
 }
 
 @media (hover:none){.jc[data-style="bubbles"] .jc-g:has(.last.tapped) .jc-av{margin-bottom:46px}}
+
+.jc[data-style="bubbles"] .jc-g.mine.r .jc-rs{justify-content:flex-end}
 
 /* Composer */
 .jc-comp{position:relative;padding:4px 12px 12px;flex:none}

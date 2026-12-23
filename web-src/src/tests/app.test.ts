@@ -13,6 +13,7 @@ import { ServicesContext } from "../ui/context";
 
 const info: RoomInfo = { inGroup: true, groupId: "g", groupName: "Night", sessionId: "s", participants: ["a", "b"], passwordProtected: false, authorized: true, isOwner: false };
 let room: RoomStore;
+const react = vi.fn();
 let prefs: PrefsStore;
 let root: Root;
 const reachedJellyfin = vi.fn();
@@ -28,7 +29,7 @@ function type(input: HTMLInputElement, value: string) {
 
 beforeEach(() => {
   vi.stubGlobal("matchMedia", () => Object.assign(new EventTarget(), { matches: false }));
-  room = new RoomStore({ send: vi.fn().mockResolvedValue({}), selfUserId: () => "me" });
+  room = new RoomStore({ send: vi.fn().mockResolvedValue({}), react, selfUserId: () => "me" });
   room.applySync({ room: info, roomVersion: "v", events: [] });
   prefs = new PrefsStore();
   root = createRoot(document.createElement("div"));
@@ -113,7 +114,7 @@ it("closes only the emoji picker on Escape in settings", () => {
 });
 
 function hear(text: string, sequence: number) {
-  const event = { id: "e" + sequence, sequence, type: "chat.message", userId: "bob", userName: "Bob", createdAt: new Date().toISOString(), text, replyTo: null, emoji: "", playbackAction: "" as const, toTicks: null, positionSeconds: null, itemName: "", clientEventId: "", isTyping: null };
+  const event = { id: "e" + sequence, sequence, type: "chat.message", userId: "bob", userName: "Bob", createdAt: new Date().toISOString(), text, replyTo: null, emoji: "", reactions: [], playbackAction: "" as const, toTicks: null, positionSeconds: null, itemName: "", clientEventId: "", isTyping: null };
   flushSync(() => room.applySync({ room: info, roomVersion: "v", events: [event] }));
 }
 
@@ -152,4 +153,17 @@ it("goes back to the message field after Send", () => {
   send.focus();
   flushSync(() => send.click());
   expect(document.activeElement).toBe(field());
+});
+
+it("opens the emoji picker for one message and puts the emoji there", () => {
+  flushSync(() => prefs.updateUser({ layout: "docked" }));
+  if (!find(".jc-head")) click(".jc-hbtn");
+  hear("nice shot", 1);
+  react.mockResolvedValue({ id: "e1", sequence: 2, reactions: [{ emoji: "👍", users: [{ id: "me", name: "maya" }] }] });
+  click('.jc-tb [aria-label="React"]');
+  expect(find(".jc-chip")?.textContent).toContain("Reacting to Bob: nice shot");
+  click('.jc-pop [aria-label="React 👍"]');
+  expect(react).toHaveBeenCalledWith("e1", "👍", true);
+  expect(find(".jc-pop")).toBeNull();
+  expect(find(".jc-rs button")?.getAttribute("aria-pressed")).toBe("true");
 });

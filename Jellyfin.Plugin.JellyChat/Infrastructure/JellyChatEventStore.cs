@@ -15,11 +15,14 @@ public class JellyChatEventStore
 {
     private const int MaxEventsPerGroup = 200;
     private const int MaxPlaybackEventsPerGroup = 50;
+    private const int MaxFloatingReactionsPerGroup = 20;
+    private const int MaxEmojiPerMessage = 20;
     private const int MaxUnlockFailures = 5;
     private const int PasswordSaltLength = 16;
     private const int PasswordHashLength = 32;
     private const int PasswordIterations = 100000;
     private const string TypingUpdateEventType = "typing.update";
+    private const string MessageUpdateEventType = "message.update";
     private static readonly TimeSpan UnlockWindow = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan TypingEventTtl = TimeSpan.FromSeconds(6);
     private readonly Dictionary<Guid, GroupRoomState> _rooms = [];
@@ -139,11 +142,74 @@ public class JellyChatEventStore
             PruneTyping(state);
             events = state.Events
                 .Where(roomEvent => roomEvent.Sequence > cursor)
-                .Concat(state.TypingBySession.Values.Where(roomEvent => roomEvent.Sequence > cursor))
                 .TakeLast(Math.Clamp(limit, 1, MaxEventsPerGroup))
+                .Concat(state.UpdateByMessage.Values.Where(roomEvent => roomEvent.Sequence > cursor))
+                .Concat(state.TypingBySession.Values.Where(roomEvent => roomEvent.Sequence > cursor))
                 .OrderBy(static roomEvent => roomEvent.Sequence)
                 .Select(Snapshot)
                 .ToList();
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Puts a person's emoji on a chat message or takes it off.
+    /// </summary>
+    /// <param name="room">The room snapshot.</param>
+    /// <param name="sessionId">The caller's session.</param>
+    /// <param name="user">The caller.</param>
+    /// <param name="messageId">The message.</param>
+    /// <param name="emoji">The emoji.</param>
+    /// <param name="active">Whether the emoji should be on the message.</param>
+    /// <param name="message">The message as it is now, or null when it is gone.</param>
+    /// <returns>False when the caller may not write in the room.</returns>
+    internal bool TrySetReaction(
+        JellyChatSyncPlayRoomSnapshot room,
+        string sessionId,
+        JellyChatReactionUser user,
+        Guid messageId,
+        string emoji,
+        bool active,
+        out JellyChatEvent? message)
+    {
+        lock (_syncLock)
+        {
+            message = null;
+            var state = ReconcileRoomLocked(room);
+            if (!TryAuthorizeContentAccess(state, room, sessionId, user.UserId))
+            {
+                return false;
+            }
+
+            var stored = state.Events.Find(roomEvent => roomEvent.Id == messageId && string.Equals(roomEvent.Type, "chat.message", StringComparison.Ordinal));
+            if (stored is null)
+            {
+                return true;
+            }
+
+            var reaction = stored.Reactions.FirstOrDefault(entry => string.Equals(entry.Emoji, emoji, StringComparison.Ordinal));
+            bool present = reaction?.Users.Any(entry => entry.UserId == user.UserId) == true;
+            if (present == active || (reaction is null && stored.Reactions.Count >= MaxEmojiPerMessage))
+            {
+                message = Snapshot(state.UpdateByMessage.GetValueOrDefault(messageId) ?? stored);
+                return true;
+            }
+
+            if (reaction is null)
+            {
+                stored.Reactions = [.. stored.Reactions, new JellyChatReaction { Emoji = emoji, Users = [user] }];
+            }
+            else
+            {
+                JellyChatReactionUser[] users = active
+                    ? [.. reaction.Users, user]
+                    : [.. reaction.Users.Where(entry => entry.UserId != user.UserId)];
+                stored.Reactions = [.. stored.Reactions
+                    .Select(entry => ReferenceEquals(entry, reaction) ? new JellyChatReaction { Emoji = emoji, Users = users } : entry)
+                    .Where(static entry => entry.Users.Count > 0)];
+            }
+
+            message = StoreUpdateLocked(state, stored);
             return true;
         }
     }
@@ -383,20 +449,43 @@ public class JellyChatEventStore
         else
         {
             state.Events.Add(addedEvent);
-            // Skipping around a movie writes many rows. They must not push the chat out.
-            if (IsPlayback(addedEvent) && state.Events.Count(IsPlayback) > MaxPlaybackEventsPerGroup)
+            // Skipping around a movie and tapping emoji write many rows. They must not push the chat out.
+            TrimKind(state.Events, IsPlayback, MaxPlaybackEventsPerGroup);
+            TrimKind(state.Events, IsFloatingReaction, MaxFloatingReactionsPerGroup);
+            while (state.Events.Count > MaxEventsPerGroup)
             {
-                state.Events.RemoveAt(state.Events.FindIndex(IsPlayback));
-            }
-
-            if (state.Events.Count > MaxEventsPerGroup)
-            {
-                state.Events.RemoveRange(0, state.Events.Count - MaxEventsPerGroup);
+                state.UpdateByMessage.Remove(state.Events[0].Id);
+                state.Events.RemoveAt(0);
             }
         }
 
         SignalChange();
         return Snapshot(addedEvent);
+    }
+
+    private static bool IsFloatingReaction(JellyChatEvent roomEvent) => string.Equals(roomEvent.Type, "reaction.emoji", StringComparison.Ordinal);
+
+    private static void TrimKind(List<JellyChatEvent> events, Predicate<JellyChatEvent> kind, int max)
+    {
+        if (events.Count(roomEvent => kind(roomEvent)) > max)
+        {
+            events.RemoveAt(events.FindIndex(kind));
+        }
+    }
+
+    /// <summary>
+    /// Announces a changed message. The message keeps its place in the chat, and only its newest update is kept.
+    /// </summary>
+    private JellyChatEvent StoreUpdateLocked(GroupRoomState state, JellyChatEvent message)
+    {
+        var update = Snapshot(message);
+        update.Type = MessageUpdateEventType;
+        update.Sequence = state.NextSequence;
+        update.ClientEventId = null;
+        state.NextSequence += 1;
+        state.UpdateByMessage[message.Id] = update;
+        SignalChange();
+        return Snapshot(update);
     }
 
     private void PruneUnlockFailures(DateTime now)
@@ -448,6 +537,7 @@ public class JellyChatEventStore
         state.Participants.Clear();
         state.Events.Clear();
         state.TypingBySession.Clear();
+        state.UpdateByMessage.Clear();
     }
 
     private GroupRoomState ReconcileRoomLocked(JellyChatSyncPlayRoomSnapshot room)
@@ -617,6 +707,7 @@ public class JellyChatEventStore
             Text = source.Text,
             ReplyTo = SnapshotReplyTarget(source.ReplyTo),
             Emoji = source.Emoji,
+            Reactions = source.Reactions,
             PlaybackAction = source.PlaybackAction,
             ToPositionTicks = source.ToPositionTicks,
             PositionSeconds = source.PositionSeconds,
@@ -684,6 +775,8 @@ public class JellyChatEventStore
         public List<JellyChatEvent> Events { get; } = [];
 
         public Dictionary<string, JellyChatEvent> TypingBySession { get; } = new(StringComparer.Ordinal);
+
+        public Dictionary<Guid, JellyChatEvent> UpdateByMessage { get; } = [];
     }
 
     private sealed class RoomParticipantState

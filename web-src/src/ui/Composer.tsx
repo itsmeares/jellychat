@@ -13,7 +13,7 @@ const maxLength = 500;
 
 export function Composer({ autoFocus }: Props) {
   const { room, prefs } = useServices();
-  const { draft, reply } = useStore(room);
+  const { draft, reply, reacting } = useStore(room);
   const user = useStore(prefs).user;
   const [picker, setPicker] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -38,6 +38,11 @@ export function Composer({ autoFocus }: Props) {
 
   const insert = (emoji: string) => {
     prefs.recordRecent(emoji);
+    if (reacting) {
+      void room.toggleReaction(reacting.id, emoji);
+      room.setReacting(null);
+      return;
+    }
     const field = input.current;
     if (!field) return;
     const start = field.selectionStart ?? draft.length;
@@ -51,9 +56,10 @@ export function Composer({ autoFocus }: Props) {
   const react = (emoji: string) => void room.sendReaction(emoji);
 
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key !== "Escape" || event.nativeEvent.isComposing || !(picker || reply)) return;
+    if (event.key !== "Escape" || event.nativeEvent.isComposing || !(picker || reacting || reply)) return;
     event.stopPropagation();
-    if (picker) setPicker(false);
+    if (reacting) room.setReacting(null);
+    else if (picker) setPicker(false);
     else room.setReply(null);
     input.current?.focus();
   };
@@ -71,11 +77,17 @@ export function Composer({ autoFocus }: Props) {
           <button className="jc-ib" type="button" aria-label="Cancel reply" onClick={() => room.setReply(null)}><Icon name="x" /></button>
         </div>
       )}
-      {picker && (
+      {reacting && (
+        <div className="jc-chip">
+          <span>Reacting to <b>{reacting.userName}</b>: {reacting.text}</span>
+          <button className="jc-ib" type="button" aria-label="Cancel reaction" onClick={() => room.setReacting(null)}><Icon name="x" /></button>
+        </div>
+      )}
+      {(picker || reacting) && (
         <div className="jc-pop">
           <div className="row" role="group" aria-label="Send as reaction">
             {user.quick.map((emoji) => (
-              <button key={emoji} type="button" onClick={() => react(emoji)} aria-label={"React " + emoji}>{emoji}</button>
+              <button key={emoji} type="button" onClick={() => (reacting ? insert(emoji) : react(emoji))} aria-label={"React " + emoji}>{emoji}</button>
             ))}
           </div>
           <EmojiPicker recent={user.recent} favorites={user.favorites} onPick={insert} onToggleFavorite={toggleFavorite} autoFocus />
@@ -83,7 +95,7 @@ export function Composer({ autoFocus }: Props) {
       )}
       <div className="jc-bar">
         <div className="jc-inp">
-          <button className="jc-ib" type="button" aria-label="Emoji" aria-pressed={picker} onClick={() => setPicker((open) => !open)}><Icon name="smile" /></button>
+          <button className="jc-ib" type="button" aria-label="Emoji" aria-pressed={picker || !!reacting} onClick={() => { setPicker(!picker && !reacting); room.setReacting(null); }}><Icon name="smile" /></button>
           <input
             ref={input}
             value={draft}

@@ -5,15 +5,15 @@ import type { RoomEvent, RoomInfo, SyncResponse } from "../core/types";
 const room: RoomInfo = { inGroup: true, groupId: "g1", groupName: "Night", sessionId: "s", participants: ["a", "b"], passwordProtected: false, authorized: true, isOwner: true };
 
 function event(partial: Partial<RoomEvent>): RoomEvent {
-  return { id: "e" + (partial.sequence ?? 1), sequence: 1, type: "chat.message", userId: "bob", userName: "Bob", createdAt: new Date().toISOString(), text: "hi", replyTo: null, emoji: "", playbackAction: "", toTicks: null, positionSeconds: null, itemName: "", clientEventId: "", isTyping: null, ...partial };
+  return { id: "e" + (partial.sequence ?? 1), sequence: 1, type: "chat.message", userId: "bob", userName: "Bob", createdAt: new Date().toISOString(), text: "hi", replyTo: null, emoji: "", reactions: [], playbackAction: "", toTicks: null, positionSeconds: null, itemName: "", clientEventId: "", isTyping: null, ...partial };
 }
 
 function sync(events: RoomEvent[], groupRoom = room): SyncResponse {
   return { room: groupRoom, roomVersion: "v", events };
 }
 
-function store(send = vi.fn()) {
-  return new RoomStore({ send, selfUserId: () => "me", makeId: (() => { let n = 0; return () => "c" + ++n; })() });
+function store(send = vi.fn(), react = vi.fn()) {
+  return new RoomStore({ send, react, selfUserId: () => "me", makeId: (() => { let n = 0; return () => "c" + ++n; })() });
 }
 
 function say(s: RoomStore, text: string) {
@@ -95,6 +95,42 @@ describe("RoomStore", () => {
     expect(seen).toEqual([]);
     s.applySync(sync([event({ sequence: 2 })]));
     expect(seen).toEqual(["message"]);
+  });
+
+  const reactionsOf = (s: RoomStore) => s.getState().items.flatMap((item) => (item.kind === "group" ? item.messages : [])).map((message) => message.reactions);
+  const heart = (...ids: string[]) => [{ emoji: "❤️", users: ids.map((id) => ({ id, name: id })) }];
+
+  it("keeps reactions on their message and does not add a row for them", () => {
+    const s = store();
+    s.applySync(sync([event({ sequence: 1 }), event({ sequence: 2, id: "e1", type: "message.update", reactions: heart("bob", "me") })]));
+    expect(reactionsOf(s)).toEqual([[{ emoji: "❤️", names: ["bob", "You"], mine: true }]]);
+    expect(s.getState().lastSequence).toBe(2);
+    s.applySync(sync([event({ sequence: 3, id: "e1", type: "message.update", reactions: [] })]));
+    expect(reactionsOf(s)).toEqual([[]]);
+  });
+
+  it("shows my reaction at once and takes it back when the server refuses", async () => {
+    let refuse: (error: Error) => void = () => undefined;
+    const react = vi.fn(() => new Promise((_, reject) => { refuse = reject; }));
+    const s = store(vi.fn(), react);
+    s.applySync(sync([event({ sequence: 1 })]));
+    const done = s.toggleReaction("e1", "❤️");
+    expect(react).toHaveBeenCalledWith("e1", "❤️", true);
+    expect(reactionsOf(s)[0]).toEqual([{ emoji: "❤️", names: ["You"], mine: true }]);
+    refuse(new Error("offline"));
+    await done;
+    expect(reactionsOf(s)[0]).toEqual([]);
+  });
+
+  it("does not let a late answer undo a newer reaction", async () => {
+    const answers: ((value: RoomEvent) => void)[] = [];
+    const s = store(vi.fn(), vi.fn(() => new Promise((resolve) => answers.push(resolve))));
+    s.applySync(sync([event({ sequence: 1 })]));
+    const done = s.toggleReaction("e1", "❤️");
+    s.applySync(sync([event({ sequence: 5, id: "e1", type: "message.update", reactions: heart("me", "bob") })]));
+    answers[0](event({ sequence: 4, id: "e1", type: "message.update", reactions: heart("me") }));
+    await done;
+    expect(reactionsOf(s)[0][0].names).toEqual(["You", "bob"]);
   });
 
   it("ignores stale reactions in the backlog", () => {
@@ -192,7 +228,7 @@ describe("RoomStore", () => {
     const s = store();
     s.applySync(sync([]));
     s.setDraft("half written");
-    s.setReply({ key: "k", id: "e1", userId: "bob", userName: "Bob", text: "hi", createdAt: "", replyTo: null, mine: false, status: "sent" });
+    s.setReply({ key: "k", id: "e1", userId: "bob", userName: "Bob", text: "hi", createdAt: "", replyTo: null, mine: false, reactions: [], status: "sent" });
     s.applySync(sync([], { ...room, groupId: "g2" }));
     expect(s.getState()).toMatchObject({ draft: "half written", reply: null });
     s.reset();

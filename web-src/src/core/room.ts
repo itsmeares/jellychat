@@ -1,5 +1,5 @@
 import type { EventRequest } from "./api";
-import type { ChatMessage, PlaybackNotice, ReplyTarget, RoomEvent, RoomInfo, SyncResponse, TimelineItem } from "./types";
+import type { ChatMessage, EventReaction, PlaybackNotice, ReplyTarget, RoomEvent, RoomInfo, SyncResponse, TimelineItem } from "./types";
 
 export type RoomSignal =
   | { kind: "message"; event: RoomEvent; mine: boolean }
@@ -16,13 +16,16 @@ type RoomState = {
   /** The unsent message lives here, so it survives closing chat, opening settings and a locked room. */
   draft: string;
   reply: ChatMessage | null;
+  /** The message the emoji picker is open for. */
+  reacting: ChatMessage | null;
   offline: boolean;
 };
 
-const emptyState: RoomState = { room: null, ready: false, items: [], typing: [], lastSequence: 0, roomVersion: "", draft: "", reply: null, offline: false };
+const emptyState: RoomState = { room: null, ready: false, items: [], typing: [], lastSequence: 0, roomVersion: "", draft: "", reply: null, reacting: null, offline: false };
 
 export type RoomDeps = {
   send: (event: EventRequest) => Promise<RoomEvent>;
+  react: (eventId: string, emoji: string, active: boolean) => Promise<RoomEvent>;
   selfUserId: () => string;
   now?: () => number;
   makeId?: () => string;
@@ -57,6 +60,7 @@ export class RoomStore {
   private readonly signalListeners = new Set<(signal: RoomSignal) => void>();
   private events: RoomEvent[] = [];
   private pending: ChatMessage[] = [];
+  private readonly revisions = new Map<string, number>();
   private typingUntil = new Map<string, { name: string; until: number }>();
   private typingTimer: ReturnType<typeof setTimeout> | null = null;
   private lastTypingSentAt = 0;
@@ -92,9 +96,10 @@ export class RoomStore {
       this.groupId = nextGroup;
       this.events = [];
       this.pending = [];
+      this.revisions.clear();
       this.typingUntil.clear();
       this.firstSync = true;
-      this.state = { ...this.state, lastSequence: 0, reply: null };
+      this.state = { ...this.state, lastSequence: 0, reply: null, reacting: null };
     }
 
     const backlog = this.firstSync;
@@ -110,6 +115,10 @@ export class RoomStore {
       const mine = this.isMine(event.userId);
       if (event.type === "typing.update") {
         this.applyTyping(event, mine);
+        return;
+      }
+      if (event.type === "message.update") {
+        this.applyUpdate(event);
         return;
       }
       const key = this.keyOf(event);
@@ -150,6 +159,7 @@ export class RoomStore {
   reset(): void {
     this.events = [];
     this.pending = [];
+    this.revisions.clear();
     this.typingUntil.clear();
     this.groupId = "";
     this.firstSync = true;
@@ -170,6 +180,11 @@ export class RoomStore {
 
   setReply = (reply: ChatMessage | null): void => {
     this.state = { ...this.state, reply };
+    this.emit();
+  };
+
+  setReacting = (reacting: ChatMessage | null): void => {
+    this.state = { ...this.state, reacting };
     this.emit();
   };
 
@@ -204,6 +219,7 @@ export class RoomStore {
       createdAt: new Date(this.now()).toISOString(),
       replyTo: reply,
       mine: true,
+      reactions: [],
       status: "sending"
     };
     this.pending.push(message);
@@ -250,6 +266,40 @@ export class RoomStore {
       // The connection came back while this was still failing, so the resend missed it.
       if (startedOffline && !this.state.offline) void this.resendFailed();
     }
+  }
+
+  /** Put my emoji on a message, or take it off when it is already there. It shows at once and is undone when the server refuses. */
+  toggleReaction = async (messageId: string, emoji: string): Promise<void> => {
+    const event = this.events.find((item) => item.id === messageId);
+    if (!event) {
+      return;
+    }
+    const self = this.deps.selfUserId();
+    const before = event.reactions;
+    const existing = before.find((reaction) => reaction.emoji === emoji);
+    const active = !existing?.users.some((user) => user.id === self);
+    const me = { id: self, name: "You" };
+    event.reactions = existing
+      ? before.map((reaction) => (reaction !== existing ? reaction : { emoji, users: active ? [...reaction.users, me] : reaction.users.filter((user) => user.id !== self) })).filter((reaction) => reaction.users.length > 0)
+      : [...before, { emoji, users: [me] }];
+    const shown = event.reactions;
+    this.rebuild();
+    try {
+      this.applyUpdate(await this.deps.react(messageId, emoji, active));
+    } catch {
+      if (event.reactions === shown) event.reactions = before;
+    }
+    this.rebuild();
+  };
+
+  private applyUpdate(update: RoomEvent): void {
+    const event = this.events.find((item) => item.id === update.id);
+    // Answers can arrive out of order, and an older one must not undo a newer one.
+    if (!event || update.sequence < (this.revisions.get(event.id) ?? 0)) {
+      return;
+    }
+    this.revisions.set(event.id, update.sequence);
+    event.reactions = update.reactions;
   }
 
   async sendReaction(emoji: string): Promise<void> {
@@ -311,6 +361,10 @@ export class RoomStore {
     return !!self && userId === self;
   }
 
+  private showReaction({ emoji, users }: EventReaction): ChatMessage["reactions"][number] {
+    return { emoji, names: users.map((user) => (this.isMine(user.id) ? "You" : user.name)), mine: users.some((user) => this.isMine(user.id)) };
+  }
+
   private keyOf(event: RoomEvent): string {
     return event.clientEventId ? "client:" + event.clientEventId : "sequence:" + event.sequence;
   }
@@ -339,6 +393,7 @@ export class RoomStore {
           createdAt: event.createdAt,
           replyTo: event.replyTo,
           mine: this.isMine(event.userId),
+          reactions: event.reactions.map((reaction) => this.showReaction(reaction)),
           status: "sent"
         });
       } else if (event.type.startsWith("playback.") && event.playbackAction) {

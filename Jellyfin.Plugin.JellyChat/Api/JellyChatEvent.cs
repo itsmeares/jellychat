@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Jellyfin.Plugin.JellyChat.Api;
 
@@ -61,6 +62,11 @@ public class JellyChatEvent
     /// Gets or sets the emoji payload.
     /// </summary>
     public string? Emoji { get; set; }
+
+    /// <summary>
+    /// Gets or sets the emoji people put on this chat message.
+    /// </summary>
+    public IReadOnlyList<JellyChatReaction> Reactions { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the playback action payload.

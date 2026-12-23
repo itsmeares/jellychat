@@ -11,6 +11,8 @@ type Props = {
   typing: string[];
   offline: boolean;
   onReply: (message: ChatMessage) => void;
+  onReact: (message: ChatMessage) => void;
+  onToggleReaction: (messageId: string, emoji: string) => void;
   onRetry: (key: string) => void;
 };
 
@@ -57,9 +59,10 @@ function typingLabel(names: string[]): string {
 }
 
 // The draft shares a store with the messages, so memo keeps typing from drawing the whole list again.
-export const MessageList = memo(function MessageList({ items, typing, offline, onReply, onRetry }: Props) {
+export const MessageList = memo(function MessageList({ items, typing, offline, onReply, onReact, onToggleReaction, onRetry }: Props) {
   const { prefs } = useServices();
-  const { messageSide, messageStyle } = useStore(prefs).resolved;
+  const { user, resolved: { messageSide, messageStyle } } = useStore(prefs);
+  const quick = user.quick.slice(0, 3);
   const bubbles = messageStyle === "bubbles";
   const lines = messageStyle === "lines";
   const mineRight = messageSide === "right" && bubbles;
@@ -155,6 +158,15 @@ export const MessageList = memo(function MessageList({ items, typing, offline, o
                       {lines && index === 0 && <b className="jc-who" style={{ color: nameColor(item.userName) }}>{item.mine ? "You" : item.userName}</b>}
                       {message.text}
                     </p>
+                    {message.reactions.length > 0 && (
+                      <div className="jc-rs">
+                        {message.reactions.map((reaction) => (
+                          <button key={reaction.emoji} type="button" aria-pressed={reaction.mine} title={reaction.names.join(", ")} aria-label={`${reaction.emoji} from ${reaction.names.join(", ")}`} onClick={() => onToggleReaction(message.id, reaction.emoji)}>
+                            {reaction.emoji}<span>{reaction.names.length}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     {message.status === "failed" && (
                       <button className="jc-fail" type="button" onClick={() => onRetry(message.key)}>
                         {offline ? "Waiting for the connection" : "Not sent. Tap to retry"}
@@ -162,6 +174,12 @@ export const MessageList = memo(function MessageList({ items, typing, offline, o
                     )}
                     {message.status === "sent" && (
                       <div className="jc-tb">
+                        {quick.map((emoji) => (
+                          <button key={emoji} className="q" type="button" aria-label={"React " + emoji} onClick={() => { onToggleReaction(message.id, emoji); setTapped(""); }}>{emoji}</button>
+                        ))}
+                        <button type="button" aria-label="React" title="React" onClick={() => { onReact(message); setTapped(""); }}>
+                          <Icon name="smile" />
+                        </button>
                         <button type="button" aria-label="Reply" title="Reply" onClick={() => onReply(message)}>
                           <Icon name="reply" />
                         </button>
