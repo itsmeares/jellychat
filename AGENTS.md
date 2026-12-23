@@ -6,7 +6,7 @@ JellyChat is a Jellyfin 12 plugin that adds chat to SyncPlay watch parties. A .N
 
 1. **No extra services.** It runs inside Jellyfin. No extra server, port, database or WebSocket server.
 2. **Nothing on disk.** Chat lives in memory, 200 events per room. Settings live in plugin configuration and Jellyfin display preferences.
-3. **Feels like Jellyfin.** It reuses Jellyfin's own controls and styles where they exist and never fights playback controls. `PRODUCT.md` is the design brief.
+3. **Feels like Jellyfin.** It reuses Jellyfin's own controls and styles where they exist and never fights playback controls.
 
 ## Where code lives
 
