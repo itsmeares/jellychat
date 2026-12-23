@@ -84,7 +84,7 @@ export function Panel({ onClose, onHide, autoFocus }: Props) {
         <Settings room={room} onRoom={(next) => store.setRoom(next)} />
       ) : (
         <>
-          <MessageList items={state.items} typing={state.typing} offline={state.offline} onReply={store.setReply} onReact={store.setReacting} onToggleReaction={store.toggleReaction} onEdit={store.setEditing} onDelete={store.removeMessage} isOwner={room.isOwner} onRetry={store.retry} />
+          <MessageList items={state.items} people={people} typing={state.typing} offline={state.offline} onReply={store.setReply} onReact={store.setReacting} onToggleReaction={store.toggleReaction} onEdit={store.setEditing} onDelete={store.removeMessage} isOwner={room.isOwner} onRetry={store.retry} />
           <Composer autoFocus={autoFocus} />
         </>
       )}
