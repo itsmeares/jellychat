@@ -130,6 +130,10 @@ export const api = {
   async remove(eventId: string): Promise<RoomEvent> {
     return normalizeEvent(await request(`/JellyChat/Events/${encodeURIComponent(eventId)}`, { method: "DELETE" }));
   },
+  /** Jellyfin's own SyncPlay request, so the movie moves for everyone. */
+  async seek(seconds: number): Promise<void> {
+    await request("/SyncPlay/Seek", { method: "POST", body: { PositionTicks: Math.round(seconds * 10_000_000) } });
+  },
   async config(): Promise<ServerConfig> {
     return normalizeServerConfig(await request("/JellyChat/Config"));
   },

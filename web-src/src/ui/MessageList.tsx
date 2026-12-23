@@ -1,13 +1,18 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { ChatMessage, TimelineItem } from "../core/types";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { currentUserId } from "../core/api";
+import { splitText } from "../core/text";
+import type { ChatMessage, Person, TimelineItem } from "../core/types";
 import { Avatar } from "./Avatar";
-import { clock, nameColor, ticksToClock } from "./format";
+import { clock, nameColor } from "./format";
 import { Icon } from "./icons";
 import { useServices } from "./context";
 import { useStore } from "./hooks";
+import { useMovieSeconds } from "./player";
+import { RichText, TimeButton } from "./RichText";
 
 type Props = {
   items: TimelineItem[];
+  people: Person[];
   typing: string[];
   offline: boolean;
   onReply: (message: ChatMessage) => void;
@@ -21,14 +26,15 @@ type Props = {
 
 const playbackIcon = { start: "play", next: "play", play: "play", pause: "pause", seek: "seek" } as const;
 
+/** The text of a playback row. Pause, jump and play end with the movie time. */
 function playbackText(item: Extract<TimelineItem, { kind: "playback" }>): string {
   const { notice } = item;
   const name = notice.userName;
-  if (notice.action === "pause") return `${name} paused at ${ticksToClock(notice.toTicks)}`;
-  if (notice.action === "seek") return `${name} jumped to ${ticksToClock(notice.toTicks)}`;
+  if (notice.action === "pause") return `${name} paused at `;
+  if (notice.action === "seek") return `${name} jumped to `;
   if (notice.action === "start") return `${name} started ${notice.itemName || "playback"}`;
   if (notice.action === "next") return `Now playing ${notice.itemName || "the next item"}`;
-  return `${name} resumed at ${ticksToClock(notice.toTicks)}`;
+  return `${name} resumed at `;
 }
 
 function copyText(text: string): void {
@@ -62,13 +68,19 @@ function typingLabel(names: string[]): string {
 }
 
 // The draft shares a store with the messages, so memo keeps typing from drawing the whole list again.
-export const MessageList = memo(function MessageList({ items, typing, offline, onReply, onReact, onToggleReaction, onEdit, onDelete, isOwner, onRetry }: Props) {
+export const MessageList = memo(function MessageList({ items, people, typing, offline, onReply, onReact, onToggleReaction, onEdit, onDelete, isOwner, onRetry }: Props) {
   const { prefs } = useServices();
   const { user, resolved: { messageSide, messageStyle } } = useStore(prefs);
   const quick = user.quick.slice(0, 3);
   const bubbles = messageStyle === "bubbles";
   const lines = messageStyle === "lines";
   const mineRight = messageSide === "right" && bubbles;
+  const movieSeconds = useMovieSeconds();
+  const self = currentUserId();
+  const myName = people.find((person) => person.id === self)?.name || "";
+  // People who left can still be mentioned in older messages.
+  const names = useMemo(() => [...new Set([...people.map((person) => person.name), ...items.flatMap((item) => (item.kind === "group" ? item.userName : []))])], [people, items]);
+  const callsMe = (message: ChatMessage) => !message.mine && !!myName && splitText(message.text, names).some((part) => part.kind === "mention" && part.name === myName);
   const [tapped, setTapped] = useState("");
   const [deleting, setDeleting] = useState("");
   const logRef = useRef<HTMLDivElement>(null);
@@ -140,7 +152,10 @@ export const MessageList = memo(function MessageList({ items, typing, offline, o
           item.kind === "playback" ? (
             <div className="jc-sys" key={item.key}>
               <Icon name={playbackIcon[item.notice.action]} />
-              <span>{playbackText(item)}</span>
+              <span>
+                {playbackText(item)}
+                {item.notice.action !== "start" && item.notice.action !== "next" && item.notice.toTicks !== null && <TimeButton seconds={Math.floor(item.notice.toTicks / 10_000_000)} />}
+              </span>
             </div>
           ) : (
             <div className={"jc-g" + (item.mine ? " mine" : "") + (item.mine && mineRight ? " r" : "")} key={item.key} data-mine={item.mine ? "1" : "0"}>
@@ -153,7 +168,7 @@ export const MessageList = memo(function MessageList({ items, typing, offline, o
                 {item.messages.map((message, index) => (
                   <div
                     key={message.key}
-                    className={"jc-m" + (index === 0 ? " first" : "") + (index === item.messages.length - 1 ? " last" : "") + (highlight && highlight === message.id ? " hl" : "") + (tapped === message.key ? " tapped" : "")}
+                    className={"jc-m" + (index === 0 ? " first" : "") + (index === item.messages.length - 1 ? " last" : "") + (highlight && highlight === message.id ? " hl" : "") + (tapped === message.key ? " tapped" : "") + (callsMe(message) ? " me" : "")}
                     data-event-id={message.id}
                     data-status={message.status}
                   >
@@ -166,7 +181,7 @@ export const MessageList = memo(function MessageList({ items, typing, offline, o
                     {/* Touch screens have no hover, so a tap shows the buttons. */}
                     <p onClick={() => setTapped(tapped === message.key ? "" : message.key)}>
                       {lines && index === 0 && <b className="jc-who" style={{ color: nameColor(item.userName) }}>{item.mine ? "You" : item.userName}</b>}
-                      {message.text}
+                      <RichText text={message.text} names={names} movieSeconds={movieSeconds} />
                       {message.edited && <small> (edited)</small>}
                     </p>
                     {message.reactions.length > 0 && (

@@ -33,3 +33,15 @@ export function usePlayer(): PlayerState {
 
   return state;
 }
+
+/** Length of the movie on screen in seconds, or 0. */
+export function useMovieSeconds(): number {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const read = () => setSeconds((isVideoRoute() && findVideo()?.duration) || 0);
+    read();
+    const timer = setInterval(read, 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return seconds;
+}

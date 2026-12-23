@@ -162,7 +162,7 @@ it("opens the emoji picker for one message and puts the emoji there", () => {
   flushSync(() => prefs.updateUser({ layout: "docked" }));
   if (!find(".jc-head")) click(".jc-hbtn");
   hear("nice shot", 1);
-  react.mockResolvedValue({ id: "e1", sequence: 2, reactions: [{ emoji: "👍", users: [{ id: "me", name: "maya" }] }] });
+  react.mockResolvedValue({ id: "e1", sequence: 2, text: "nice shot", reactions: [{ emoji: "👍", users: [{ id: "me", name: "maya" }] }] });
   click('.jc-tb [aria-label="React"]');
   expect(find(".jc-chip")?.textContent).toContain("Reacting to Bob: nice shot");
   click('.jc-pop [aria-label="React 👍"]');
@@ -207,6 +207,40 @@ it("asks once before deleting, and only offers it for my messages or to the room
   click(".jc-tb .sure");
   expect(remove).toHaveBeenCalledWith("e1");
   expect(find(".jc-m")).toBeNull();
+});
+
+it("completes a name after @, and Escape closes only the list", () => {
+  type(field(), "hi @b");
+  expect(find(".jc-names")?.textContent).toBe("BBob");
+  press(field(), "Escape");
+  expect(find(".jc-names")).toBeNull();
+  type(field(), "hi @bo");
+  press(field(), "Enter");
+  expect(field().value).toBe("hi @Bob ");
+  expect(find(".jc-names")).toBeNull();
+});
+
+it("marks a message that calls me, and opens links in a new tab without saying where they came from", () => {
+  hear("@maya see https://a.b/c", 1);
+  expect(find(".jc-m.me .jc-at")?.textContent).toBe("@maya");
+  expect(find(".jc-m a")?.outerHTML).toBe('<a href="https://a.b/c" target="_blank" rel="noopener noreferrer">https://a.b/c</a>');
+});
+
+it("makes a movie time a button that moves the room, but only for a time inside the movie", () => {
+  vi.useFakeTimers();
+  const seek = vi.spyOn(api, "seek").mockResolvedValue();
+  const video = document.body.appendChild(document.createElement("video"));
+  video.className = "htmlvideoplayer";
+  Object.defineProperty(video, "duration", { value: 300 });
+  window.location.hash = "#/video";
+  press(field(), "Escape");
+  press(document.body, "c");
+  hear("the bit at 1:05, not 9:00", 1);
+  expect([...document.querySelectorAll(".jc-m .jc-time")].map((item) => item.textContent)).toEqual(["1:05"]);
+  click(".jc-m .jc-time");
+  expect(seek).toHaveBeenCalledWith(65);
+  window.location.hash = "";
+  vi.useRealTimers();
 });
 
 it("takes a deleted message off the movie", () => {
