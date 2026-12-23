@@ -10,7 +10,7 @@ const link = "https?:\\/\\/[\\p{L}\\p{N}][^\\s<>\"]*";
 const time = "\\d{1,3}:[0-5]\\d(?::[0-5]\\d)?(?![\\p{L}\\d]|:\\d|\\s[ap]\\.?m\\b)";
 
 function escape(name: string): string {
-  return name.replace(/[.*+?^${}()|[\]\\\/-]/g, "\\$&");
+  return name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 /** "Look (https://a.b/c)." ends the link before the bracket and the dot. */

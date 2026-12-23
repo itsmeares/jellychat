@@ -24,6 +24,13 @@ it("finds people by their full name, in any case", () => {
   expect(kinds("@Åsa Lindqvist @Åsa @mayan me@maya @xzy @tomas")).toEqual(["mention @Åsa Lindqvist", "mention @Åsa"]);
 });
 
+it("finds names with any sign in them", () => {
+  for (const sign of "!#$%&'()*+,-./:;<=>?@[\\]^`{|}~") {
+    const name = `Jean${sign}Luc`;
+    expect(splitText(`hi @${name} there`, [name])[1]).toEqual({ kind: "mention", text: "@" + name, name });
+  }
+});
+
 it("offers names for the word before the cursor", () => {
   expect(mentionAt("hi @lind", 8, names)).toEqual({ start: 3, names: ["Åsa Lindqvist"] });
   expect(mentionAt("@as", 3, names)?.names).toEqual(["Åsa Lindqvist", "Åsa"]);
