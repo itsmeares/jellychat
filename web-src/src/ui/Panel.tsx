@@ -5,6 +5,7 @@ import { Avatar } from "./Avatar";
 import { Composer } from "./Composer";
 import { Icon } from "./icons";
 import { MessageList } from "./MessageList";
+import { People, useWaiting } from "./People";
 import { Settings } from "./Settings";
 import { useServices } from "./context";
 import { useStore } from "./hooks";
@@ -47,30 +48,37 @@ function LockedRoom({ onUnlocked }: { onUnlocked: (room: RoomInfo) => void }) {
 export function Panel({ onClose, onHide, autoFocus }: Props) {
   const { room: store } = useServices();
   const state = useStore(store);
-  const [view, setView] = useState<"chat" | "settings">("chat");
+  const [view, setView] = useState<"chat" | "settings" | "people">("chat");
   const room = state.room;
-  const names = room?.participants || [];
+  const people = room?.people || [];
+  const waiting = useWaiting(people);
 
   if (!room) return null;
 
   return (
     <>
       <div className="jc-head">
-        {view === "settings" ? (
+        {view !== "chat" ? (
           <button className="jc-ib" type="button" aria-label="Back to chat" onClick={() => setView("chat")}><Icon name="back" /></button>
         ) : (
-          <div className="jc-stack">{names.slice(0, 3).map((name) => <Avatar key={name} name={name} />)}</div>
+          <div className="jc-stack">{people.slice(0, 3).map((person) => <Avatar key={person.id} id={person.id} name={person.name} />)}</div>
         )}
-        <div className="t">
-          <b>{view === "settings" ? "Settings" : room.groupName || "Watch party"}</b>
-          {view === "chat" && <span>{names.length} watching{room.passwordProtected ? ", password protected" : ""}</span>}
-        </div>
+        {view === "chat" ? (
+          <button className="t" type="button" title="Who is here" onClick={() => setView("people")}>
+            <b>{room.groupName || "Watch party"}</b>
+            {waiting ? <span className="wait">{waiting}</span> : <span>{people.length} watching{room.passwordProtected ? ", password protected" : ""}</span>}
+          </button>
+        ) : (
+          <div className="t"><b>{view === "settings" ? "Settings" : "Who is here"}</b></div>
+        )}
         {view === "chat" && <button className="jc-ib" type="button" aria-label="Settings" onClick={() => setView("settings")}><Icon name="gear" /></button>}
         {onHide && <button className="jc-ib" type="button" aria-label="Hide chat" title="Hide chat" onClick={onHide}><Icon name="chevron" /></button>}
         <button className="jc-ib" type="button" aria-label="Close chat" onClick={onClose}><Icon name="x" /></button>
       </div>
       {state.offline && <p className="jc-lost" role="status">Connection lost. Reconnecting...</p>}
-      {room.passwordProtected && !room.authorized ? (
+      {view === "people" ? (
+        <People people={people} />
+      ) : room.passwordProtected && !room.authorized ? (
         <LockedRoom onUnlocked={(next) => store.setRoom(next)} />
       ) : view === "settings" ? (
         <Settings room={room} onRoom={(next) => store.setRoom(next)} />

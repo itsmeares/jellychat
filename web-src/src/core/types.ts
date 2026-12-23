@@ -46,12 +46,14 @@ export type Resolved = {
   side: Side;
 };
 
+export type Person = { id: string; name: string; owner: boolean; waiting: boolean; picture: string };
+
 export type RoomInfo = {
   inGroup: boolean;
   groupId: string;
   groupName: string;
   sessionId: string;
-  participants: string[];
+  people: Person[];
   passwordProtected: boolean;
   authorized: boolean;
   isOwner: boolean;

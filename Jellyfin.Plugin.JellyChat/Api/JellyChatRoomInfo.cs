@@ -38,6 +38,11 @@ public sealed class JellyChatRoomInfo
     public IReadOnlyList<string> Participants { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the people in the room. Someone with two devices is listed once.
+    /// </summary>
+    public IReadOnlyList<JellyChatPerson> People { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets a value indicating whether membership came from session-scoped SyncPlay state.
     /// </summary>
     public bool ExactMembership { get; set; }

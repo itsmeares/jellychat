@@ -135,7 +135,12 @@ public sealed class JellyChatSyncPlayStateResolver
                 Guid userId = rawUserId is Guid parsedUserId ? parsedUserId : Guid.Empty;
                 if (!string.IsNullOrWhiteSpace(sessionId) && userId != Guid.Empty)
                 {
-                    participants.Add(new JellyChatSyncPlayParticipant(sessionId, userId, userName, participant));
+                    participants.Add(new JellyChatSyncPlayParticipant(sessionId, userId, userName, participant)
+                    {
+                        Waiting = groupInfo.State == GroupStateType.Waiting
+                            && ReadObjectMember(participant, "IsBuffering") is true
+                            && ReadObjectMember(participant, "IgnoreGroupWait") is not true
+                    });
                 }
             }
 

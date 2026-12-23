@@ -11,7 +11,7 @@ import type { RoomInfo } from "../core/types";
 import { App } from "../ui/App";
 import { ServicesContext } from "../ui/context";
 
-const info: RoomInfo = { inGroup: true, groupId: "g", groupName: "Night", sessionId: "s", participants: ["a", "b"], passwordProtected: false, authorized: true, isOwner: false };
+const info: RoomInfo = { inGroup: true, groupId: "g", groupName: "Night", sessionId: "s", people: [{ id: "me", name: "maya", owner: true, waiting: false, picture: "" }, { id: "bob", name: "Bob", owner: false, waiting: false, picture: "" }], passwordProtected: false, authorized: true, isOwner: false };
 let room: RoomStore;
 const react = vi.fn();
 let prefs: PrefsStore;
@@ -28,6 +28,7 @@ function type(input: HTMLInputElement, value: string) {
 }
 
 beforeEach(() => {
+  vi.stubGlobal("ApiClient", { serverAddress: () => "", accessToken: () => "t", getCurrentUserId: () => "me" });
   vi.stubGlobal("matchMedia", () => Object.assign(new EventTarget(), { matches: false }));
   room = new RoomStore({ send: vi.fn().mockResolvedValue({}), react, selfUserId: () => "me" });
   room.applySync({ room: info, roomVersion: "v", events: [] });
@@ -166,4 +167,30 @@ it("opens the emoji picker for one message and puts the emoji there", () => {
   expect(react).toHaveBeenCalledWith("e1", "👍", true);
   expect(find(".jc-pop")).toBeNull();
   expect(find(".jc-rs button")?.getAttribute("aria-pressed")).toBe("true");
+});
+
+function people(change: Partial<RoomInfo["people"][number]>) {
+  flushSync(() => room.applySync({ room: { ...info, people: [info.people[0], { ...info.people[1], ...change }] }, roomVersion: "v", events: [] }));
+}
+
+it("says who the room waits for, but not during a normal short pause", () => {
+  vi.useFakeTimers();
+  people({ waiting: true });
+  flushSync(() => vi.advanceTimersByTime(1000));
+  expect(find(".jc-head .t")?.textContent).toBe("Night2 watching");
+  flushSync(() => vi.advanceTimersByTime(1000));
+  expect(find(".jc-head .t")?.textContent).toBe("NightWaiting for Bob");
+  people({ waiting: false });
+  expect(find(".jc-head .t")?.textContent).toBe("Night2 watching");
+  vi.useRealTimers();
+});
+
+it("lists who is here, with their picture and the room owner", () => {
+  people({ picture: "77" });
+  click(".jc-head .t");
+  const rows = [...document.querySelectorAll(".jc-people li")];
+  expect(rows.map((row) => row.textContent)).toEqual(["Mmaya (you)Room owner", "Bob"]);
+  expect(rows[1].querySelector("img")?.getAttribute("src")).toBe("/UserImage?userId=bob&tag=77");
+  click('[aria-label="Back to chat"]');
+  expect(field()).not.toBeNull();
 });

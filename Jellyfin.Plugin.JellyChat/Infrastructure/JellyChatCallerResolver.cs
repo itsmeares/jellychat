@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Security.Claims;
 using MediaBrowser.Controller.Library;
@@ -99,6 +100,11 @@ public sealed class JellyChatCallerResolver
         }
 
         return IsUsableUserName(session.UserName) ? session.UserName! : "Someone";
+    }
+
+    internal string? ResolvePictureTag(Guid userId)
+    {
+        return _userManager.GetUserById(userId)?.ProfileImage?.LastModified.Ticks.ToString(CultureInfo.InvariantCulture);
     }
 
     private static bool IsActiveParticipant(JellyChatSyncPlayRoomSnapshot room, SessionInfo session, Guid userId)

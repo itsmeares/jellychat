@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.JellyChat.Infrastructure;
@@ -83,6 +84,11 @@ public class JellyChatSyncController : ControllerBase
             bool roomChanged = string.IsNullOrEmpty(roomVersion) || !string.Equals(roomVersion, version, StringComparison.Ordinal);
             if (events.Count > 0 || roomChanged || remaining <= TimeSpan.Zero)
             {
+                foreach (var person in room.People)
+                {
+                    person.PictureTag = _callerResolver.ResolvePictureTag(person.UserId);
+                }
+
                 return Ok(new JellyChatSyncResponse { Room = room, Events = events, RoomVersion = version });
             }
 
@@ -105,7 +111,7 @@ public class JellyChatSyncController : ControllerBase
             room.InGroup.ToString(),
             room.GroupId,
             room.GroupName,
-            string.Join(',', room.Participants),
+            string.Join(',', room.People.Select(static person => $"{person.UserId}:{person.UserName}:{person.IsOwner}:{person.Waiting}")),
             room.PasswordProtected.ToString(),
             room.Authorized.ToString(),
             room.IsOwner.ToString(),

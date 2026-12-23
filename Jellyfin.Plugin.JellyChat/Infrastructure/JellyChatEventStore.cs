@@ -672,12 +672,13 @@ public class JellyChatEventStore
             state.PasswordProtected,
             isActiveParticipant
                 && (!state.PasswordProtected || isOwner || state.AuthorizedSessions.Contains(sessionId)),
-            isOwner);
+            isOwner,
+            state.OwnerUserId);
     }
 
     private static JellyChatRoomAccessState NoAccessState()
     {
-        return new JellyChatRoomAccessState(false, false, false);
+        return new JellyChatRoomAccessState(false, false, false, Guid.Empty);
     }
 
     private static void PruneTyping(GroupRoomState state)
