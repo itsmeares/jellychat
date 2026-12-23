@@ -5,7 +5,7 @@
 //   JELLYFIN_URL=http://localhost:8096 JC_ADMIN_USER=alice JC_ADMIN_PASS=... \
 //   JC_GUEST_USER=bob JC_GUEST_PASS=... CHROMIUM_PATH=/path/to/chrome node scripts/screenshots.mjs [outDir]
 //
-// If the library has a movie, it plays it first (JC_SEEK_SECONDS picks the frame). Takes Violet and Glass, docked and floating, own messages left and right, on desktop, phone portrait and phone landscape.
+// If the library has a movie, it plays it first (JC_SEEK_SECONDS picks the frame). Takes Jellyfin and Violet, beside and on the movie, on desktop, phone portrait and phone landscape.
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright-core";
 
@@ -105,14 +105,8 @@ async function shoot(label, viewport, prefs) {
 }
 
 try {
-  for (const theme of ["violet", "glass"]) {
-    for (const layout of ["docked", "floating"]) {
-      for (const messageSide of ["left", "right"]) {
-        await shoot(`desktop-${theme}-${layout}-mine-${messageSide}`, viewports.desktop, { theme, layout, messageSide });
-      }
-    }
-    await shoot(`phone-portrait-${theme}`, viewports["phone-portrait"], { theme, layout: "docked" });
-    await shoot(`phone-landscape-${theme}`, viewports["phone-landscape"], { theme, layout: "docked" });
+  for (const [theme, layout] of [["jellyfin", "docked"], ["violet", "docked"], ["jellyfin", "floating"]]) {
+    for (const [name, viewport] of Object.entries(viewports)) await shoot(`${name}-${theme}-${layout}`, viewport, { theme, layout });
   }
 } finally {
   await browser.close();

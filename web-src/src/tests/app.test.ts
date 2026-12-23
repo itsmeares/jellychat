@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError, api } from "../core/api";
+import { normalizeEvent } from "../core/normalize";
 import { PrefsStore } from "../core/prefs";
 import { RoomStore } from "../core/room";
 import type { RoomInfo } from "../core/types";
@@ -12,6 +13,7 @@ import { ServicesContext } from "../ui/context";
 
 const info: RoomInfo = { inGroup: true, groupId: "g", groupName: "Night", sessionId: "s", participants: ["a", "b"], passwordProtected: false, authorized: true, isOwner: false };
 let room: RoomStore;
+let prefs: PrefsStore;
 let root: Root;
 const reachedJellyfin = vi.fn();
 
@@ -28,8 +30,9 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", () => Object.assign(new EventTarget(), { matches: false }));
   room = new RoomStore({ send: vi.fn().mockResolvedValue({}), selfUserId: () => "me" });
   room.applySync({ room: info, roomVersion: "v", events: [] });
+  prefs = new PrefsStore();
   root = createRoot(document.createElement("div"));
-  flushSync(() => root.render(createElement(ServicesContext.Provider, { value: { room, prefs: new PrefsStore() } }, createElement(App))));
+  flushSync(() => root.render(createElement(ServicesContext.Provider, { value: { room, prefs } }, createElement(App))));
   document.addEventListener("keydown", reachedJellyfin);
   press(document.body, "c");
   reachedJellyfin.mockClear();
@@ -107,4 +110,46 @@ it("closes only the emoji picker on Escape in settings", () => {
   expect(find(".jc-pop")).toBeNull();
   expect(find(".jc-set")).not.toBeNull();
   expect(reachedJellyfin).not.toHaveBeenCalled();
+});
+
+function hear(text: string, sequence: number) {
+  const event = { id: "e" + sequence, sequence, type: "chat.message", userId: "bob", userName: "Bob", createdAt: new Date().toISOString(), text, replyTo: null, emoji: "", playbackAction: "" as const, toTicks: null, positionSeconds: null, itemName: "", clientEventId: "", isTyping: null };
+  flushSync(() => room.applySync({ room: info, roomVersion: "v", events: [event] }));
+}
+
+it("shows a message's buttons after a tap", () => {
+  hear("hello", 1);
+  const message = find(".jc-m")!;
+  flushSync(() => message.querySelector("p")!.click());
+  expect(message.classList.contains("tapped")).toBe(true);
+  flushSync(() => message.querySelector("p")!.click());
+  expect(message.classList.contains("tapped")).toBe(false);
+});
+
+it("puts new messages on the movie in the floating layout, and opens chat from there", () => {
+  flushSync(() => prefs.updateUser({ layout: "floating" }));
+  flushSync(() => field() && press(field(), "Escape"));
+  hear("look behind her", 1);
+  expect(find(".jc-line")?.textContent).toBe("Boblook behind her");
+  click(".jc-line");
+  expect(find(".jc-card .jc-who")?.textContent).toBe("Bob");
+  expect(find(".jc-line")).toBeNull();
+});
+
+it("takes the message of the last room off the screen in a new room", async () => {
+  press(field(), "Escape");
+  const event = normalizeEvent({ Id: "e1", Sequence: 1, Type: "chat.message", UserId: "bob", UserName: "Bob", CreatedAtUtc: new Date().toISOString(), Text: "hi there" });
+  flushSync(() => room.applySync({ room: info, roomVersion: "v", events: [event] }));
+  expect(find(".jc-toast")?.textContent).toContain("hi there");
+  flushSync(() => room.applySync({ room: { ...info, groupId: "g2" }, roomVersion: "w", events: [] }));
+  await vi.waitFor(() => expect(find(".jc-toast")).toBeNull());
+});
+
+it("goes back to the message field after Send", () => {
+  vi.spyOn(room, "sendDraft").mockResolvedValue();
+  type(field(), "hello");
+  const send = find('[aria-label="Send"]')!;
+  send.focus();
+  flushSync(() => send.click());
+  expect(document.activeElement).toBe(field());
 });

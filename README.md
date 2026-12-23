@@ -6,24 +6,24 @@
 
 Chat for Jellyfin SyncPlay watch parties. It lives inside Jellyfin Web, uses the SyncPlay group as the room, and needs no extra server or port.
 
-| Violet, docked | Glass, floating |
+| Beside the movie | On the movie |
 | --- | --- |
-| ![JellyChat in the Violet theme, docked next to the player](assets/screenshot-violet.png) | ![JellyChat in the Glass theme, floating over the player](assets/screenshot-glass.png) |
+| ![Chat in a panel next to the player, in the Jellyfin look](assets/screenshot-beside.png) | ![Chat messages placed over the picture like subtitles](assets/screenshot-on-movie.png) |
 
-Film: "Big Buck Bunny", (c) 2008 Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+Film: "Sintel", (c) 2010 Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
 ## Features
 
 - Room chat with replies, copy, jump-to-original and typing indicators.
-- Two built-in themes, Violet and Glass, plus one admin-only Custom theme with your own colors, corners and blur.
-- Docked layout that makes room beside the video, or a floating layout with a quiet button, toasts, a peek card and an open card.
+- Two looks: Jellyfin, which follows the colors of your Jellyfin theme, and Violet, with rounded bubbles. Admins can also make a Custom theme with their own colors, corners and blur.
+- Chat sits beside the movie, or on the movie like subtitles. New messages show for a few seconds while chat is closed.
 - Quick emoji reactions that float over the video, a searchable emoji picker, favorites and recent emoji.
 - Playback rows for play, pause, seek, start and the next item in the queue, with the name of the person who did it, on any app.
 - Optional per-room password owned by the SyncPlay group owner.
 - Per-user settings saved on your Jellyfin account, so your look follows you between devices.
 - `C` keyboard shortcut to open and close chat.
 - A header button on normal pages and a JellyChat button inside the player.
-- Phone portrait bottom sheet, tablet touch targets and phone landscape support.
+- On an upright phone the movie moves to the top and chat sits below it. Tap a message to reply or copy.
 
 ## Installation
 
@@ -64,7 +64,7 @@ Use the plugin directory for your Jellyfin server data path if it differs.
 2. Open JellyChat from the header button, the player button or by pressing `C`.
 3. Send messages, reply, react with emoji and keep watching.
 
-The gear icon in the chat opens your settings: theme (Violet, Glass or the server default), layout, which side your own messages sit on, message style, hide-while-watching, the shortcut, width, panel side and your quick emoji. Settings are saved per Jellyfin user on the server. Width and panel side stay on each device.
+The gear icon in the chat opens your settings: look (Jellyfin, Violet or the server default), beside or on the movie, hide-while-watching, the shortcut, width, panel side and your quick emoji. Settings are saved per Jellyfin user on the server. Width and panel side stay on each device.
 
 The user who creates the SyncPlay group owns its room and can set, change or remove a room password in the same settings panel. The password only protects JellyChat, not SyncPlay. Access is per Jellyfin session, so another device on the same account unlocks separately. When the owner leaves, ownership passes to the earliest remaining participant.
 
@@ -72,8 +72,8 @@ The user who creates the SyncPlay group owns its room and can set, change or rem
 
 Open **Dashboard, Plugins, JellyChat**.
 
-- **Theme.** Pick the default theme for everyone (Violet, Glass or Custom). Custom starts from Violet or Glass and lets you change the accent, background, surface and text colors, corner style, frosted glass and blur strength, with a live preview.
-- **Behavior.** Default layout, which side your own messages sit on, message style, hide-while-watching, the `C` shortcut, and **Let users change their look**. When that switch is off, everyone gets the admin's choices. Users can still change width, panel side and quick emoji.
+- **Theme.** Pick the default theme for everyone (Jellyfin, Violet or Custom). Custom lets you change the accent, background, surface and text colors, message style, which side your own messages sit on, corners, frosted glass and blur strength, with a live preview.
+- **Behavior.** Where chat opens (beside or on the movie), hide-while-watching, the `C` shortcut, and **Let users change their look**. When that switch is off, everyone gets the admin's choices. Users can still change width, panel side and quick emoji.
 - **Advanced.** Custom CSS that loads after the theme. The `--jc-*` variables are the supported hooks, and the old `--jellychat-*` variables from 2.x still work in the Custom theme.
 
 Class names changed in 3.0. Custom CSS written against 2.x class names needs updating.
@@ -90,7 +90,7 @@ Chat lives in server memory only. JellyChat keeps the last 200 events per room, 
 | Jellyfin Desktop and Jellium | Supported. They load the server's web client, so the same UI runs. |
 | Tablet browsers | Supported, with larger touch targets. |
 | Phone browsers, landscape | Supported. |
-| Phone browsers, portrait | Supported as a bottom sheet. |
+| Phone browsers, portrait | Supported. Chat sits below the movie. |
 | Official Jellyfin iOS app | Chat works outside playback only. The app plays video natively, so no web page, and no chat, can sit on top of it. This is a platform limit. |
 
 Other native Jellyfin clients that do not use Jellyfin Web are not JellyChat targets.

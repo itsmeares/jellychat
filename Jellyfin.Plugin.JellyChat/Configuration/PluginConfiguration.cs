@@ -13,9 +13,9 @@ public class PluginConfiguration : BasePluginConfiguration
     public int SchemaVersion { get; set; }
 
     /// <summary>
-    /// Gets or sets the default theme: <c>violet</c>, <c>glass</c> or <c>custom</c>.
+    /// Gets or sets the default theme: <c>jellyfin</c>, <c>violet</c> or <c>custom</c>.
     /// </summary>
-    public string DefaultTheme { get; set; } = "violet";
+    public string DefaultTheme { get; set; } = "jellyfin";
 
     /// <summary>
     /// Gets or sets the default layout: <c>docked</c> or <c>floating</c>.
@@ -23,12 +23,12 @@ public class PluginConfiguration : BasePluginConfiguration
     public string DefaultLayout { get; set; } = "docked";
 
     /// <summary>
-    /// Gets or sets which side the user's own messages sit on: <c>left</c> or <c>right</c>.
+    /// Gets or sets which side the user's own messages sit on in the Custom theme: <c>left</c> or <c>right</c>.
     /// </summary>
     public string DefaultMessageSide { get; set; } = "left";
 
     /// <summary>
-    /// Gets or sets the default message style: <c>bubbles</c> or <c>flat</c>.
+    /// Gets or sets the message style of the Custom theme: <c>bubbles</c> or <c>flat</c>.
     /// </summary>
     public string DefaultMessageStyle { get; set; } = "bubbles";
 
@@ -43,14 +43,9 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool ShortcutEnabled { get; set; } = true;
 
     /// <summary>
-    /// Gets or sets a value indicating whether users may choose their own theme, layout and message style.
+    /// Gets or sets a value indicating whether users may choose their own theme and layout.
     /// </summary>
     public bool AllowUserAppearance { get; set; } = true;
-
-    /// <summary>
-    /// Gets or sets the preset the Custom theme starts from: <c>violet</c> or <c>glass</c>.
-    /// </summary>
-    public string CustomBase { get; set; } = "violet";
 
     /// <summary>
     /// Gets or sets the Custom theme accent color.

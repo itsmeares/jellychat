@@ -40,7 +40,7 @@ describe("PrefsStore", () => {
     failGet = 1;
     const store = new PrefsStore();
     await store.load();
-    store.updateUser({ theme: "glass" });
+    store.updateUser({ theme: "jellyfin" });
     await vi.advanceTimersByTimeAsync(600);
     expect(calls.filter((call) => call.method === "POST")).toHaveLength(0);
 
@@ -48,7 +48,7 @@ describe("PrefsStore", () => {
     await vi.advanceTimersByTimeAsync(600);
     const post = calls.find((call) => call.method === "POST");
     const saved = JSON.parse(post!.body!.CustomPrefs!["jellychat.prefs.v3"]);
-    expect(saved).toMatchObject({ theme: "glass", quick: ["🔥"], favorites: ["🎉"] });
+    expect(saved).toMatchObject({ theme: "jellyfin", quick: ["🔥"], favorites: ["🎉"] });
     expect(post!.body!.CustomPrefs!.other).toBe("keep");
   });
 
@@ -56,7 +56,7 @@ describe("PrefsStore", () => {
     vi.useFakeTimers();
     const store = new PrefsStore();
     await store.load();
-    store.updateUser({ theme: "glass" });
+    store.updateUser({ theme: "jellyfin" });
     await vi.advanceTimersByTimeAsync(500);
     store.updateUser({ theme: "violet" });
     await vi.advanceTimersByTimeAsync(600);
@@ -68,7 +68,7 @@ describe("PrefsStore", () => {
   it("forgets the account on reset", async () => {
     const store = new PrefsStore();
     await store.load();
-    store.updateUser({ theme: "glass" });
+    store.updateUser({ theme: "jellyfin" });
     store.reset();
     expect(store.getState().user.theme).toBe("server");
     expect(store.getState().loaded).toBe(false);

@@ -5,10 +5,19 @@ export function initials(name: string): string {
 
 const avatarHues = [[345, 25], [205, 40], [265, 30], [150, 30], [30, 30], [180, 30]];
 
-export function avatarStyle(seed: string): { background: string } {
+function hueOf(seed: string): number {
   let hash = 0;
   for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  const [hue] = avatarHues[hash % avatarHues.length];
+  return avatarHues[hash % avatarHues.length][0];
+}
+
+/** The same hue as the person's avatar, light on a dark background and dark on a light one. The text color tells which it is. */
+export function nameColor(seed: string): string {
+  return `hsl(from var(--jc-tx) ${hueOf(seed)} 80% clamp(28, l, 78))`;
+}
+
+export function avatarStyle(seed: string): { background: string } {
+  const hue = hueOf(seed);
   return { background: `linear-gradient(135deg,hsl(${hue} 85% 78%),hsl(${(hue + 20) % 360} 70% 62%))` };
 }
 

@@ -29,25 +29,25 @@
             #JellyChatConfigPage .jc-seg button { all: unset; cursor: pointer; padding: .35em .95em; border-radius: 99px; opacity: .75; white-space: nowrap; }
             #JellyChatConfigPage .jc-seg button[aria-pressed="true"] { background: #00a4dc; color: #fff; opacity: 1; }
             #JellyChatConfigPage .jc-seg button:focus-visible { outline: 2px solid #fff; }
-            #JellyChatConfigPage .jc-off { opacity: .4; pointer-events: none; }
+            #JellyChatConfigPage .jc-off { display: none; }
             #JellyChatConfigPage input[type="color"] { width: 46px; height: 30px; padding: 0; border: 0; background: none; cursor: pointer; }
             #JellyChatConfigPage input[type="range"] { width: 150px; accent-color: #00a4dc; }
             #JellyChatConfigPage textarea { width: 100%; min-height: 220px; font: 13px/1.5 ui-monospace, Consolas, monospace; padding: .8em; box-sizing: border-box; border-radius: 8px; border: 1px solid rgba(128,128,128,.4); background: rgba(0,0,0,.25); color: inherit; }
             #JellyChatConfigPage .jc-vars { font: 12.5px/1.8 ui-monospace, Consolas, monospace; opacity: .8; columns: 2; }
             #JellyChatConfigPage .jc-save { display: flex; align-items: center; gap: 1em; margin-top: 2em; }
             #JellyChatConfigPage .jc-note { opacity: .75; }
-            #JellyChatConfigPage .pv { --bg: #14151a; --surf: #1c1e25; --tx: #eceef4; --mu: #9a9fae; --ac: #8b7cf6; --acfg: #fff; --rad: 14px; --in: 99px; --me: var(--ac); --mefg: var(--acfg); --line: rgba(255,255,255,.08); border-radius: 16px; background: var(--bg); color: var(--tx); font-size: 13.5px; line-height: 1.4; box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
+            #JellyChatConfigPage .pv { --bg: #17161f; --surf: #262431; --tx: #f1f0f7; --mu: #a5a2b8; --ac: #7060e6; --acfg: #fff; --rad: 14px; --in: 99px; --me: var(--ac); --mefg: var(--acfg); --line: rgba(255,255,255,.08); border-radius: 16px; background: var(--bg); color: var(--tx); font-size: 13.5px; line-height: 1.4; box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
             #JellyChatConfigPage .pvwrap { border-radius: 14px; padding: 16px; background: linear-gradient(135deg, #2b3350, #6b3a52 55%, #b8794a); }
-            #JellyChatConfigPage .pv[data-theme="glass"] { --bg: rgba(14,16,22,.58); --surf: rgba(255,255,255,.12); --me: #fff; --mefg: #0c1018; --ac: #fff; --acfg: #0c1018; --line: rgba(255,255,255,.14); backdrop-filter: blur(24px) saturate(1.5); border-radius: 24px; }
             #JellyChatConfigPage .pv[data-glass="1"] { backdrop-filter: blur(var(--blur, 20px)) saturate(1.5); }
             #JellyChatConfigPage .pv[data-corners="sharp"] { --rad: 4px; --in: 6px; }
             #JellyChatConfigPage .pv[data-corners="soft"] { --rad: 12px; --in: 12px; }
+            #JellyChatConfigPage .pv[data-corners="pill"] { --rad: 19px; --in: 99px; }
             #JellyChatConfigPage .pv header { padding: 11px 14px; border-bottom: 1px solid var(--line); font-weight: 600; }
             #JellyChatConfigPage .pv header span { display: block; font-weight: 400; font-size: 12px; color: var(--mu); }
             #JellyChatConfigPage .pv .l { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-            #JellyChatConfigPage .pv p { margin: 0; display: inline-block; padding: 6px 12px; border-radius: var(--rad); background: var(--surf); box-shadow: inset 0 0 0 1px var(--line); max-width: 85%; }
-            #JellyChatConfigPage .pv p.me { background: var(--me); color: var(--mefg); box-shadow: none; }
-            #JellyChatConfigPage .pv[data-style="flat"] p { background: none; box-shadow: none; padding: 1px 3px; border-radius: 0; color: var(--tx); }
+            #JellyChatConfigPage .pv p { margin: 0; display: inline-block; padding: 6px 12px; border-radius: var(--rad); background: var(--surf); align-self: flex-start; max-width: 85%; }
+            #JellyChatConfigPage .pv p.me { background: var(--me); color: var(--mefg); }
+            #JellyChatConfigPage .pv[data-style="flat"] p { background: none; padding: 1px 3px; border-radius: 0; color: var(--tx); }
             #JellyChatConfigPage .pv[data-side="right"] p.me { align-self: flex-end; }
             #JellyChatConfigPage .pv footer { display: flex; gap: 7px; padding: 4px 12px 12px; }
             #JellyChatConfigPage .pv footer i { flex: 1; height: 32px; border-radius: var(--in); background: var(--surf); }
@@ -67,18 +67,19 @@
                     <h3>Default theme</h3>
                     <p class="jc-note">Everyone sees this theme unless they pick another one in their chat settings.</p>
                     <div class="jc-cards" role="radiogroup" aria-label="Default theme">
-                        <button class="jc-card" type="button" role="radio" data-theme="violet"><span class="jc-sw"><i style="width:46%;background:#1c1e25"></i><i style="width:34%;background:#8b7cf6"></i></span><b>Violet</b><small>Solid dark panel with a violet accent.</small></button>
-                        <button class="jc-card" type="button" role="radio" data-theme="glass"><span class="jc-sw"><i style="width:46%;background:rgba(14,16,22,.6)"></i><i style="width:34%;background:#fff"></i></span><b>Glass</b><small>Frosted panel that lets the video show through.</small></button>
-                        <button class="jc-card" type="button" role="radio" data-theme="custom"><span class="jc-sw"><i id="JellyChatSwA" style="width:46%"></i><i id="JellyChatSwB" style="width:34%"></i></span><b>Custom</b><small>Your own colors and corners. Only admins can edit it.</small></button>
+                        <button class="jc-card" type="button" role="radio" data-theme="jellyfin"><span class="jc-sw" style="flex-direction:column;align-items:stretch;justify-content:center;gap:9px;padding:7px 12px;background:#101010"><i style="width:62%;height:6px;background:#fff"></i><i style="width:44%;height:6px;background:#00a4dc"></i></span><b>Jellyfin</b><small>Follows the colors of your Jellyfin theme.</small></button>
+                        <button class="jc-card" type="button" role="radio" data-theme="violet"><span class="jc-sw" style="background:#17161f"><i style="width:46%;background:#262431"></i><i style="width:34%;margin-left:auto;background:#7060e6"></i></span><b>Violet</b><small>Rounded panel with colored bubbles.</small></button>
+                        <button class="jc-card" type="button" role="radio" data-theme="custom"><span id="JellyChatSw" class="jc-sw"><i id="JellyChatSwA" style="width:46%"></i><i id="JellyChatSwB" style="width:34%"></i></span><b>Custom</b><small>Your own colors and corners. Only admins can edit it.</small></button>
                     </div>
                     <div id="JellyChatCustom" class="jc-grid">
                         <div>
                             <h3 style="margin-top:0">Custom theme</h3>
-                            <div class="jc-row"><span>Start from</span><div class="jc-seg" data-field="CustomBase"><button type="button" data-v="violet">Violet</button><button type="button" data-v="glass">Glass</button></div></div>
                             <div class="jc-row"><span>Accent</span><input type="color" data-color="CustomAccent"></div>
                             <div class="jc-row"><span>Background</span><input type="color" data-color="CustomBackground"></div>
                             <div class="jc-row"><span>Surface</span><input type="color" data-color="CustomSurface"></div>
                             <div class="jc-row"><span>Text</span><input type="color" data-color="CustomText"></div>
+                            <div class="jc-row"><span>Message style</span><div class="jc-seg" data-field="DefaultMessageStyle"><button type="button" data-v="bubbles">Bubbles</button><button type="button" data-v="flat">Flat</button></div></div>
+                            <div class="jc-row"><span>Your messages</span><div class="jc-seg" data-field="DefaultMessageSide"><button type="button" data-v="left">Left</button><button type="button" data-v="right">Right</button></div></div>
                             <div class="jc-row"><span>Corners</span><div class="jc-seg" data-field="CustomCorners"><button type="button" data-v="sharp">Sharp</button><button type="button" data-v="soft">Soft</button><button type="button" data-v="pill">Pill</button></div></div>
                             <div class="jc-row"><span>Frosted glass</span><div class="jc-seg" data-field="CustomGlass"><button type="button" data-v="false">Off</button><button type="button" data-v="true">On</button></div></div>
                             <div class="jc-row"><span>Blur strength</span><input id="JellyChatBlur" type="range" min="0" max="60" step="2"></div>
@@ -97,10 +98,8 @@
 
                 <section class="jc-pane" data-pane="behavior" hidden>
                     <h3>Layout</h3>
-                    <div class="jc-row"><span>Default layout<small>Docked shrinks the page to make room. Floating sits over the video.</small></span><div class="jc-seg" data-field="DefaultLayout"><button type="button" data-v="docked">Docked</button><button type="button" data-v="floating">Floating</button></div></div>
-                    <div class="jc-row"><span>Your messages</span><div class="jc-seg" data-field="DefaultMessageSide"><button type="button" data-v="left">Left</button><button type="button" data-v="right">Right</button></div></div>
-                    <div class="jc-row"><span>Message style</span><div class="jc-seg" data-field="DefaultMessageStyle"><button type="button" data-v="bubbles">Bubbles</button><button type="button" data-v="flat">Flat</button></div></div>
-                    <div class="jc-row"><span>Hide while watching<small>The floating chat hides itself after a few quiet seconds during playback.</small></span><div class="jc-seg" data-field="DefaultAutoHide"><button type="button" data-v="false">Off</button><button type="button" data-v="true">On</button></div></div>
+                    <div class="jc-row"><span>Where chat opens<small>Beside the movie makes the movie smaller. On the movie puts messages over the picture.</small></span><div class="jc-seg" data-field="DefaultLayout"><button type="button" data-v="docked">Beside the movie</button><button type="button" data-v="floating">On the movie</button></div></div>
+                    <div class="jc-row"><span>Hide while watching<small>Chat on the movie closes after a few quiet seconds during playback.</small></span><div class="jc-seg" data-field="DefaultAutoHide"><button type="button" data-v="false">Off</button><button type="button" data-v="true">On</button></div></div>
                     <h3>Controls</h3>
                     <div class="jc-row"><span>Keyboard shortcut<small>Press C to open or close chat during a SyncPlay session.</small></span><div class="jc-seg" data-field="ShortcutEnabled"><button type="button" data-v="false">Off</button><button type="button" data-v="true">On</button></div></div>
                     <div class="jc-row"><span>Let users change their look<small>When off, everyone gets the settings above. Users can still change width, side and quick emoji.</small></span><div class="jc-seg" data-field="AllowUserAppearance"><button type="button" data-v="false">Off</button><button type="button" data-v="true">On</button></div></div>
@@ -124,7 +123,7 @@
         <script type="text/javascript">
             (function () {
                 var pluginId = 'a69744cc-2281-48bf-adef-8e451a16ff71';
-                var base = { violet: { CustomAccent: '#8b7cf6', CustomBackground: '#14151a', CustomSurface: '#1c1e25', CustomText: '#eceef4' }, glass: { CustomAccent: '#ffffff', CustomBackground: '#0e1016', CustomSurface: '#2b2d34', CustomText: '#f4f6fb' } };
+                var defaults = { CustomAccent: '#7060e6', CustomBackground: '#17161f', CustomSurface: '#262431', CustomText: '#f1f0f7' };
                 var state = {};
                 var touched = {};
                 var saved = {};
@@ -132,10 +131,8 @@
                 function $(selector) { return page.querySelector(selector); }
                 function all(selector) { return Array.prototype.slice.call(page.querySelectorAll(selector)); }
 
-                function setDefaultsFor(baseName) {
-                    Object.keys(base[baseName]).forEach(function (key) {
-                        if (!touched[key]) { $('[data-color="' + key + '"]').value = base[baseName][key]; }
-                    });
+                function showDefaultColors() {
+                    Object.keys(defaults).forEach(function (key) { $('[data-color="' + key + '"]').value = defaults[key]; });
                 }
 
                 function render() {
@@ -148,6 +145,7 @@
                     });
                     $('#JellyChatCustom').className = 'jc-grid' + (state.DefaultTheme === 'custom' ? '' : ' jc-off');
                     var accent = $('[data-color="CustomAccent"]').value, surface = $('[data-color="CustomSurface"]').value;
+                    $('#JellyChatSw').style.background = $('[data-color="CustomBackground"]').value;
                     $('#JellyChatSwA').style.background = surface;
                     $('#JellyChatSwB').style.background = accent;
                     var pv = $('#JellyChatPreview');
@@ -183,27 +181,26 @@
                         var field = seg.getAttribute('data-field');
                         var value = button.getAttribute('data-v');
                         state[field] = (value === 'true' || value === 'false') ? value === 'true' : value;
-                        if (field === 'CustomBase') { setDefaultsFor(value); }
                         render();
                     });
                 });
                 all('[data-color]').forEach(function (input) { input.addEventListener('input', function () { touched[input.getAttribute('data-color')] = true; render(); }); });
                 $('#JellyChatBlur').addEventListener('input', function (event) { state.CustomGlassBlur = Number(event.target.value); render(); });
-                $('#JellyChatResetColors').addEventListener('click', function () { touched = {}; saved = {}; setDefaultsFor(state.CustomBase); render(); });
+                $('#JellyChatResetColors').addEventListener('click', function () { touched = {}; saved = {}; showDefaultColors(); render(); });
 
                 page.addEventListener('pageshow', function () {
                     page.setAttribute('data-active', 'theme');
                     Dashboard.showLoadingMsg();
                     ApiClient.getPluginConfiguration(pluginId).then(function (config) {
                         state = {
-                            DefaultTheme: config.DefaultTheme || 'violet', DefaultLayout: config.DefaultLayout || 'docked', DefaultMessageSide: config.DefaultMessageSide || 'left',
+                            DefaultTheme: ['violet', 'custom'].indexOf(config.DefaultTheme) >= 0 ? config.DefaultTheme : 'jellyfin', DefaultLayout: config.DefaultLayout || 'docked', DefaultMessageSide: config.DefaultMessageSide || 'left',
                             DefaultMessageStyle: config.DefaultMessageStyle || 'bubbles', DefaultAutoHide: config.DefaultAutoHide !== false, ShortcutEnabled: config.ShortcutEnabled !== false,
-                            AllowUserAppearance: config.AllowUserAppearance !== false, CustomBase: config.CustomBase || 'violet', CustomCorners: config.CustomCorners || 'soft',
+                            AllowUserAppearance: config.AllowUserAppearance !== false, CustomCorners: config.CustomCorners || 'soft',
                             CustomGlass: parseBool(config.CustomGlass), CustomGlassBlur: typeof config.CustomGlassBlur === 'number' ? config.CustomGlassBlur : 20
                         };
                         touched = {};
                         saved = {};
-                        setDefaultsFor(state.CustomBase);
+                        showDefaultColors();
                         ['CustomAccent', 'CustomBackground', 'CustomSurface', 'CustomText'].forEach(function (key) {
                             saved[key] = config[key] || '';
                             if (/^#[0-9a-fA-F]{6}$/.test(saved[key])) { $('[data-color="' + key + '"]').value = saved[key]; }

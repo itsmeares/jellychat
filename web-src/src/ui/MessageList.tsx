@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ChatMessage, TimelineItem } from "../core/types";
 import { Avatar } from "./Avatar";
-import { clock, ticksToClock } from "./format";
+import { clock, nameColor, ticksToClock } from "./format";
 import { Icon } from "./icons";
 import { useServices } from "./context";
 import { useStore } from "./hooks";
@@ -60,7 +60,10 @@ function typingLabel(names: string[]): string {
 export const MessageList = memo(function MessageList({ items, typing, offline, onReply, onRetry }: Props) {
   const { prefs } = useServices();
   const { messageSide, messageStyle } = useStore(prefs).resolved;
-  const mineRight = messageSide === "right" && messageStyle === "bubbles";
+  const bubbles = messageStyle === "bubbles";
+  const lines = messageStyle === "lines";
+  const mineRight = messageSide === "right" && bubbles;
+  const [tapped, setTapped] = useState("");
   const logRef = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const [unseen, setUnseen] = useState(0);
@@ -81,6 +84,15 @@ export const MessageList = memo(function MessageList({ items, typing, offline, o
       setUnseen((count) => count + added);
     }
   }, [messageCount, items]);
+
+  // The space for messages also changes on its own: a phone keyboard, a reply, the connection strip.
+  useEffect(() => {
+    const log = logRef.current;
+    if (!log || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => { if (stick.current) log.scrollTop = log.scrollHeight; });
+    observer.observe(log);
+    return () => observer.disconnect();
+  }, []);
 
   const onScroll = useCallback(() => {
     const log = logRef.current;
@@ -115,20 +127,20 @@ export const MessageList = memo(function MessageList({ items, typing, offline, o
           item.kind === "playback" ? (
             <div className="jc-sys" key={item.key}>
               <Icon name={playbackIcon[item.notice.action]} />
-              {playbackText(item)}
+              <span>{playbackText(item)}</span>
             </div>
           ) : (
             <div className={"jc-g" + (item.mine ? " mine" : "") + (item.mine && mineRight ? " r" : "")} key={item.key} data-mine={item.mine ? "1" : "0"}>
-              <Avatar name={item.userName} small />
+              {!lines && <Avatar name={item.userName} small />}
               <div className="jc-gb">
                 <div className="jc-gh">
-                  <b>{item.mine ? "You" : item.userName}</b>
+                  <b style={bubbles ? undefined : { color: nameColor(item.userName) }}>{item.mine ? "You" : item.userName}</b>
                   <time>{clock(item.createdAt)}</time>
                 </div>
                 {item.messages.map((message, index) => (
                   <div
                     key={message.key}
-                    className={"jc-m" + (index === 0 ? " first" : "") + (index === item.messages.length - 1 ? " last" : "") + (highlight && highlight === message.id ? " hl" : "")}
+                    className={"jc-m" + (index === 0 ? " first" : "") + (index === item.messages.length - 1 ? " last" : "") + (highlight && highlight === message.id ? " hl" : "") + (tapped === message.key ? " tapped" : "")}
                     data-event-id={message.id}
                     data-status={message.status}
                   >
@@ -138,7 +150,11 @@ export const MessageList = memo(function MessageList({ items, typing, offline, o
                         {message.replyTo.messagePreview}
                       </button>
                     )}
-                    <p>{message.text}</p>
+                    {/* Touch screens have no hover, so a tap shows the buttons. */}
+                    <p onClick={() => setTapped(tapped === message.key ? "" : message.key)}>
+                      {lines && index === 0 && <b className="jc-who" style={{ color: nameColor(item.userName) }}>{item.mine ? "You" : item.userName}</b>}
+                      {message.text}
+                    </p>
                     {message.status === "failed" && (
                       <button className="jc-fail" type="button" onClick={() => onRetry(message.key)}>
                         {offline ? "Waiting for the connection" : "Not sent. Tap to retry"}
