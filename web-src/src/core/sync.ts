@@ -8,6 +8,8 @@ export type SyncDeps = {
   onResponse: (response: SyncResponse) => void;
   cursor: () => { afterSequence: number; roomVersion: string };
   isHidden: () => boolean;
+  /** Called with true once two requests in a row fail, and with false when one works again. */
+  onOffline?: (offline: boolean) => void;
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
   holdSeconds?: number;
 };
@@ -21,7 +23,7 @@ export function backoffMs(error: unknown, failures: number): number {
       return 5000;
     }
   }
-  return Math.min(30000, 1000 * 2 ** Math.max(0, failures - 1));
+  return Math.min(10000, 1000 * 2 ** Math.max(0, failures - 1));
 }
 
 function defaultSleep(ms: number, signal: AbortSignal): Promise<void> {
@@ -58,7 +60,7 @@ export class SyncLoop {
     this.controller?.abort();
   }
 
-  /** Cut the current wait short, for example when the tab becomes visible again. */
+  /** Cut the current wait short, for example when the tab becomes visible or the network changes. */
   wake(): void {
     this.controller?.abort();
   }
@@ -80,7 +82,8 @@ export class SyncLoop {
           continue;
         }
         const cursor = this.deps.cursor();
-        const hold = this.first ? 0 : this.deps.holdSeconds ?? 25;
+        // The first answer, also after a lost connection, must come at once.
+        const hold = this.first || this.failures ? 0 : this.deps.holdSeconds ?? 25;
         deadline = setTimeout(() => { timedOut = true; controller.abort(); }, (hold + 10) * 1000);
         const response = await this.deps.fetchSync(
           { afterSequence: cursor.afterSequence, roomVersion: cursor.roomVersion, waitSeconds: hold },
@@ -88,6 +91,7 @@ export class SyncLoop {
         );
         this.first = false;
         this.failures = 0;
+        this.deps.onOffline?.(false);
         this.deps.onResponse(response);
         if (!response.room.inGroup) {
           await this.sleep(2000, controller.signal);
@@ -97,6 +101,7 @@ export class SyncLoop {
           continue;
         }
         this.failures += 1;
+        if (this.failures > 1) this.deps.onOffline?.(true);
         await this.sleep(backoffMs(error, this.failures), controller.signal);
       } finally {
         if (deadline) clearTimeout(deadline);

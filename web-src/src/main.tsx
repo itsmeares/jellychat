@@ -25,7 +25,8 @@ function start(): void {
     fetchSync: (query, signal) => api.sync(query, signal),
     onResponse: (response) => room.applySync(response),
     cursor: () => ({ afterSequence: room.getState().lastSequence, roomVersion: room.getState().roomVersion }),
-    isHidden: () => document.hidden
+    isHidden: () => document.hidden,
+    onOffline: (offline) => room.setOffline(offline)
   });
 
   let loadedFor = "";
@@ -47,6 +48,8 @@ function start(): void {
   watchSession();
   setInterval(watchSession, 2000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) loop.wake(); });
+  window.addEventListener("online", () => loop.wake());
+  window.addEventListener("offline", () => loop.wake());
   window.addEventListener("pagehide", () => void prefs.flush());
   loop.start();
 

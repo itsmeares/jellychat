@@ -60,7 +60,6 @@ export function Dock({ open, side, width, glass, onClose }: Props) {
       aria-hidden={!open}
       aria-label="JellyChat"
       style={{ ["--jc-w" as string]: shown + "px" }}
-      onKeyDown={(event) => { if (event.key === "Escape" && open) onClose(); }}
     >
       <div className="jc-resize" role="separator" aria-orientation="vertical" aria-label="Resize chat" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
       {open && <Panel onClose={onClose} autoFocus />}

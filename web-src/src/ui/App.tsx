@@ -58,7 +58,7 @@ export function App() {
     setLatest({ ...line, recent: recent.current });
     if (!floating) return;
     const toMe = !!signal.event.replyTo && signal.event.replyTo.userId === currentUserId();
-    setMode(toMe ? "peek" : "toast");
+    setMode(toMe || modeRef.current === "peek" ? "peek" : "toast");
     lastActivity.current = Date.now();
   }), [room, floating]);
 
@@ -96,9 +96,18 @@ export function App() {
 
   if (!inGroup) return <HeaderButton {...header} unread={0} open={false} idle onClick={() => syncPlayButton()?.click()} />;
 
+  // Jellyfin's player acts on keys that reach document: digits jump, Space pauses, and both do it for everyone.
+  const guardKeys = (event: React.KeyboardEvent) => {
+    if (isEditable(event.target) || event.key === " " || event.key === "Enter" || event.key === "Escape") event.stopPropagation();
+  };
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === "Escape" && !event.nativeEvent.isComposing) closeChat();
+    guardKeys(event);
+  };
+
   // Jellyfin's video player changes the volume on any wheel event that reaches document.
   const tree = (
-    <div className="jc" onWheel={(event) => event.stopPropagation()} data-theme={resolved.theme} data-style={resolved.messageStyle} data-side={resolved.messageSide} data-layout={resolved.layout} data-corners={resolved.theme === "custom" ? resolved.customCorners : undefined} data-glass={resolved.theme === "custom" && resolved.customGlass ? "1" : undefined} style={{ ["--jc-w" as string]: resolved.width + "px" }}>
+    <div className="jc" onWheel={(event) => event.stopPropagation()} onKeyDown={onKeyDown} onKeyUp={guardKeys} data-theme={resolved.theme} data-style={resolved.messageStyle} data-side={resolved.messageSide} data-layout={resolved.layout} data-corners={resolved.theme === "custom" ? resolved.customCorners : undefined} data-glass={resolved.theme === "custom" && resolved.customGlass ? "1" : undefined} style={{ ["--jc-w" as string]: resolved.width + "px" }}>
       <ReactionOverlay />
       {floating ? (
         <Floating mode={mode} side={resolved.side} visible={player.onVideo && player.controls} unread={player.onVideo ? unread : 0} latest={latest} onOpen={openChat} onClose={closeChat} onActivity={() => { lastActivity.current = Date.now(); }} />

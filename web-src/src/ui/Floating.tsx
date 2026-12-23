@@ -1,9 +1,9 @@
-import { useState } from "react";
 import type { Side } from "../core/types";
 import { Avatar } from "./Avatar";
 import { Icon } from "./icons";
 import { Panel } from "./Panel";
 import { useServices } from "./context";
+import { useStore } from "./hooks";
 
 export type FloatMode = "quiet" | "toast" | "peek" | "open";
 
@@ -18,23 +18,21 @@ type Props = {
   onActivity: () => void;
 };
 
-function PeekReply({ onSend }: { onSend: (text: string) => void }) {
-  const [text, setText] = useState("");
-  const submit = () => {
-    if (text.trim()) { onSend(text); setText(""); }
-  };
+function PeekReply() {
+  const { room } = useServices();
+  const { draft } = useStore(room);
+  const submit = () => void room.sendDraft();
   return (
     <div className="jc-bar">
       <div className="jc-inp" style={{ height: 36, paddingLeft: 14 }}>
-        <input value={text} placeholder="Reply" aria-label="Reply" onChange={(event) => setText(event.target.value)} onKeyDown={(event) => { event.stopPropagation(); if (event.key === "Enter") submit(); }} onKeyUp={(event) => event.stopPropagation()} />
+        <input value={draft} maxLength={500} placeholder="Reply" aria-label="Reply" onChange={(event) => room.setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) submit(); }} />
       </div>
-      <button className="jc-go" style={{ width: 36, height: 36 }} type="button" aria-label="Send" aria-disabled={!text.trim()} onClick={submit}><Icon name="send" /></button>
+      <button className="jc-go" style={{ width: 36, height: 36 }} type="button" aria-label="Send" aria-disabled={!draft.trim()} onClick={submit}><Icon name="send" /></button>
     </div>
   );
 }
 
 export function Floating({ mode, side, visible, unread, latest, onOpen, onClose, onActivity }: Props) {
-  const { room } = useServices();
   const pillShown = mode === "quiet" && (visible || unread > 0);
   return (
     <>
@@ -54,13 +52,13 @@ export function Floating({ mode, side, visible, unread, latest, onOpen, onClose,
       </div>
       <div className="jc-f" data-side={side} data-on={mode === "peek" ? "1" : "0"} inert={mode !== "peek"}>
         {mode === "peek" && latest && (
-          <div className="jc-peek jc-surface" onPointerMove={onActivity}>
+          <div className="jc-peek jc-surface" onPointerMove={onActivity} onKeyDown={onActivity}>
             <div className="pl">
               {latest.recent.map((line, index) => (
                 <div key={index} className={index < latest.recent.length - 1 ? "f" : ""}><b>{line.name}</b>{line.text}</div>
               ))}
             </div>
-            <PeekReply onSend={(text) => void room.sendMessage(text)} />
+            <PeekReply />
             <div className="jc-bar" style={{ justifyContent: "space-between" }}>
               <button className="jc-btn" type="button" onClick={onOpen}>Open chat</button>
               <button className="jc-ib" type="button" aria-label="Dismiss" onClick={onClose}><Icon name="x" /></button>

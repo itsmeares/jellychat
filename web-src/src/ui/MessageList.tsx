@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ChatMessage, TimelineItem } from "../core/types";
 import { Avatar } from "./Avatar";
 import { clock, ticksToClock } from "./format";
@@ -9,6 +9,7 @@ import { useStore } from "./hooks";
 type Props = {
   items: TimelineItem[];
   typing: string[];
+  offline: boolean;
   onReply: (message: ChatMessage) => void;
   onRetry: (key: string) => void;
 };
@@ -55,7 +56,8 @@ function typingLabel(names: string[]): string {
   return "Several people are typing";
 }
 
-export function MessageList({ items, typing, onReply, onRetry }: Props) {
+// The draft shares a store with the messages, so memo keeps typing from drawing the whole list again.
+export const MessageList = memo(function MessageList({ items, typing, offline, onReply, onRetry }: Props) {
   const { prefs } = useServices();
   const { messageSide, messageStyle } = useStore(prefs).resolved;
   const mineRight = messageSide === "right" && messageStyle === "bubbles";
@@ -139,7 +141,7 @@ export function MessageList({ items, typing, onReply, onRetry }: Props) {
                     <p>{message.text}</p>
                     {message.status === "failed" && (
                       <button className="jc-fail" type="button" onClick={() => onRetry(message.key)}>
-                        Not sent. Tap to retry
+                        {offline ? "Waiting for the connection" : "Not sent. Tap to retry"}
                       </button>
                     )}
                     {message.status === "sent" && (
@@ -175,4 +177,4 @@ export function MessageList({ items, typing, onReply, onRetry }: Props) {
       </div>
     </div>
   );
-}
+});

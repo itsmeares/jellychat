@@ -39,7 +39,7 @@ export function Settings({ room, onRoom }: { room: RoomInfo; onRoom: (room: Room
       </div>
       <Row label="My messages"><Seg<Side> disabled={lock} value={resolved.messageSide} onChange={(messageSide) => prefs.updateUser({ messageSide })} options={[["left", "Left"], ["right", "Right"]]} /></Row>
       <Row label="Message style"><Seg<MessageStyle> disabled={lock} value={resolved.messageStyle} onChange={(messageStyle) => prefs.updateUser({ messageStyle })} options={[["bubbles", "Bubbles"], ["flat", "Flat"]]} /></Row>
-      <Row label="Hide while watching"><Toggle label="Hide while watching" disabled={lock} checked={resolved.autoHide} onChange={(autoHide) => prefs.updateUser({ autoHide })} /></Row>
+      {resolved.layout === "floating" && <Row label="Hide while watching"><Toggle label="Hide while watching" disabled={lock} checked={resolved.autoHide} onChange={(autoHide) => prefs.updateUser({ autoHide })} /></Row>}
 
       <h5>This device</h5>
       <Row label="Width"><input type="range" min={widthMin} max={widthMax} step={10} value={device.width} aria-label="Panel width" onChange={(event) => prefs.updateDevice({ width: Number(event.target.value) })} /></Row>
@@ -74,7 +74,7 @@ export function Settings({ room, onRoom }: { room: RoomInfo; onRoom: (room: Room
           <h5>Room password</h5>
           <p className="note">{room.passwordProtected ? "This room asks for a password." : "Anyone in the SyncPlay group can read and write."}</p>
           <div className="jc-pwd">
-            <input type="password" value={password} placeholder="New password" aria-label="Room password" autoComplete="new-password" onChange={(event) => setPassword(event.target.value)} onKeyDown={(event) => event.stopPropagation()} onKeyUp={(event) => event.stopPropagation()} />
+            <input type="password" value={password} placeholder="New password" aria-label="Room password" autoComplete="new-password" onChange={(event) => setPassword(event.target.value)} />
             <button className="jc-btn pri" type="button" disabled={!password} onClick={() => void savePassword()}>{room.passwordProtected ? "Change" : "Set"}</button>
           </div>
           {room.passwordProtected && <button className="jc-btn" type="button" style={{ marginTop: 8 }} onClick={() => void removePassword()}>Remove password</button>}

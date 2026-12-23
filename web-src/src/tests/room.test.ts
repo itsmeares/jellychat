@@ -16,6 +16,11 @@ function store(send = vi.fn()) {
   return new RoomStore({ send, selfUserId: () => "me", makeId: (() => { let n = 0; return () => "c" + ++n; })() });
 }
 
+function say(s: RoomStore, text: string) {
+  s.setDraft(text);
+  return s.sendDraft();
+}
+
 describe("RoomStore", () => {
   it("groups messages from the same person close together", () => {
     const s = store();
@@ -50,7 +55,7 @@ describe("RoomStore", () => {
     const send = vi.fn().mockResolvedValue(stored);
     const s = store(send);
     s.applySync(sync([]));
-    const pending = s.sendMessage("hello");
+    const pending = say(s, "hello");
     expect((s.getState().items[0] as { messages: Array<{ status: string }> }).messages[0].status).toBe("sending");
     await pending;
     const group = s.getState().items[0];
@@ -62,7 +67,7 @@ describe("RoomStore", () => {
     const send = vi.fn().mockResolvedValue(event({ sequence: 9, userId: "me", text: "hello", clientEventId: "c1" }));
     const s = store(send);
     s.applySync(sync([event({ sequence: 1 })]));
-    await s.sendMessage("hello");
+    await say(s, "hello");
     expect(s.getState().lastSequence).toBe(1);
     s.applySync(sync([event({ sequence: 5, text: "earlier" }), event({ sequence: 9, userId: "me", text: "hello", clientEventId: "c1" })]));
     expect(s.getState().lastSequence).toBe(9);
@@ -74,7 +79,7 @@ describe("RoomStore", () => {
     const send = vi.fn().mockRejectedValueOnce(new Error("x")).mockResolvedValueOnce(event({ sequence: 2, userId: "me", text: "yo", clientEventId: "c1" }));
     const s = store(send);
     s.applySync(sync([]));
-    await s.sendMessage("yo");
+    await say(s, "yo");
     const failed = s.getState().items[0];
     expect(failed.kind === "group" && failed.messages[0].status).toBe("failed");
     await s.retry("client:c1");
@@ -116,5 +121,33 @@ describe("RoomStore", () => {
     vi.advanceTimersByTime(7000);
     expect(s.getState().typing).toEqual([]);
     vi.useRealTimers();
+  });
+
+  it("sends messages that failed while offline, in order, once the connection is back", async () => {
+    const send = vi.fn().mockRejectedValue(new Error("down"));
+    const s = store(send);
+    s.applySync(sync([]));
+    s.setOffline(true);
+    await say(s, "one");
+    await say(s, "two");
+    const statuses = () => s.getState().items.flatMap((item) => item.kind === "group" ? item.messages.map((message) => message.text + " " + message.status) : []);
+    expect(statuses()).toEqual(["one failed", "two failed"]);
+
+    let sequence = 10;
+    send.mockImplementation(async (request) => event({ sequence: ++sequence, userId: "me", text: request.text, clientEventId: request.clientEventId }));
+    s.setOffline(false);
+    await vi.waitFor(() => expect(statuses()).toEqual(["one sent", "two sent"]));
+    expect(send).toHaveBeenCalledTimes(4);
+  });
+
+  it("keeps the draft when the group changes, but not the reply or another account's draft", () => {
+    const s = store();
+    s.applySync(sync([]));
+    s.setDraft("half written");
+    s.setReply({ key: "k", id: "e1", userId: "bob", userName: "Bob", text: "hi", createdAt: "", replyTo: null, mine: false, status: "sent" });
+    s.applySync(sync([], { ...room, groupId: "g2" }));
+    expect(s.getState()).toMatchObject({ draft: "half written", reply: null });
+    s.reset();
+    expect(s.getState().draft).toBe("");
   });
 });
