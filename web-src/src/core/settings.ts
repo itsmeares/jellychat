@@ -6,7 +6,7 @@ const widthDefault = 380;
 export const quickDefault = ["👍", "❤️", "😂", "😮", "🎉", "🔥"];
 
 export function defaultUserPrefs(): UserPrefs {
-  return { theme: "server", layout: null, messageSide: null, messageStyle: null, autoHide: null, shortcut: true, quick: [...quickDefault], favorites: [], recent: [] };
+  return { theme: "server", layout: null, autoHide: null, shortcut: true, quick: [...quickDefault], favorites: [], recent: [] };
 }
 
 export function defaultDevicePrefs(): DevicePrefs {
@@ -20,15 +20,18 @@ export function clampWidth(value: number): number {
 export function resolveSettings(server: ServerConfig, user: UserPrefs, device: DevicePrefs): Resolved {
   const locked = !server.allowUserAppearance;
   const theme = locked || user.theme === "server" ? server.theme : user.theme;
+  const layout = (!locked && user.layout) || server.layout;
+  const look = theme === "custom"
+    ? { messageSide: server.messageSide, messageStyle: server.messageStyle }
+    : theme === "violet" ? { messageSide: "right", messageStyle: "bubbles" } as const : { messageSide: "left", messageStyle: "flat" } as const;
   return {
     theme,
-    layout: (!locked && user.layout) || server.layout,
-    messageSide: (!locked && user.messageSide) || server.messageSide,
-    messageStyle: (!locked && user.messageStyle) || server.messageStyle,
+    layout,
+    messageSide: layout === "floating" ? "left" : look.messageSide,
+    messageStyle: layout === "floating" ? "lines" : look.messageStyle,
     autoHide: locked || user.autoHide === null ? server.autoHide : user.autoHide,
     shortcut: server.shortcutEnabled && user.shortcut !== false,
     locked,
-    customBase: server.customBase,
     customCorners: server.customCorners,
     customGlass: server.customGlass,
     width: clampWidth(device.width),
@@ -49,10 +52,8 @@ export function parseUserPrefs(raw: unknown): UserPrefs {
   const pick = <T extends string>(value: unknown, allowed: readonly T[]): T | null => (allowed as readonly unknown[]).includes(value) ? (value as T) : null;
   const quick = emojiList(source.quick, 8);
   return {
-    theme: pick(source.theme, ["server", "violet", "glass"] as const) || "server",
+    theme: pick(source.theme, ["server", "jellyfin", "violet"] as const) || "server",
     layout: pick(source.layout, ["docked", "floating"] as const),
-    messageSide: pick(source.messageSide, ["left", "right"] as const),
-    messageStyle: pick(source.messageStyle, ["bubbles", "flat"] as const),
     autoHide: typeof source.autoHide === "boolean" ? source.autoHide : null,
     shortcut: source.shortcut !== false,
     quick: quick.length ? quick : base.quick,

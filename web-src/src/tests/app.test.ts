@@ -12,6 +12,7 @@ import { ServicesContext } from "../ui/context";
 
 const info: RoomInfo = { inGroup: true, groupId: "g", groupName: "Night", sessionId: "s", participants: ["a", "b"], passwordProtected: false, authorized: true, isOwner: false };
 let room: RoomStore;
+let prefs: PrefsStore;
 let root: Root;
 const reachedJellyfin = vi.fn();
 
@@ -28,8 +29,9 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", () => Object.assign(new EventTarget(), { matches: false }));
   room = new RoomStore({ send: vi.fn().mockResolvedValue({}), selfUserId: () => "me" });
   room.applySync({ room: info, roomVersion: "v", events: [] });
+  prefs = new PrefsStore();
   root = createRoot(document.createElement("div"));
-  flushSync(() => root.render(createElement(ServicesContext.Provider, { value: { room, prefs: new PrefsStore() } }, createElement(App))));
+  flushSync(() => root.render(createElement(ServicesContext.Provider, { value: { room, prefs } }, createElement(App))));
   document.addEventListener("keydown", reachedJellyfin);
   press(document.body, "c");
   reachedJellyfin.mockClear();
@@ -107,4 +109,28 @@ it("closes only the emoji picker on Escape in settings", () => {
   expect(find(".jc-pop")).toBeNull();
   expect(find(".jc-set")).not.toBeNull();
   expect(reachedJellyfin).not.toHaveBeenCalled();
+});
+
+function hear(text: string, sequence: number) {
+  const event = { id: "e" + sequence, sequence, type: "chat.message", userId: "bob", userName: "Bob", createdAt: new Date().toISOString(), text, replyTo: null, emoji: "", playbackAction: "" as const, toTicks: null, positionSeconds: null, itemName: "", clientEventId: "", isTyping: null };
+  flushSync(() => room.applySync({ room: info, roomVersion: "v", events: [event] }));
+}
+
+it("shows a message's buttons after a tap", () => {
+  hear("hello", 1);
+  const message = find(".jc-m")!;
+  flushSync(() => message.querySelector("p")!.click());
+  expect(message.classList.contains("tapped")).toBe(true);
+  flushSync(() => message.querySelector("p")!.click());
+  expect(message.classList.contains("tapped")).toBe(false);
+});
+
+it("puts new messages on the movie in the floating layout, and opens chat from there", () => {
+  flushSync(() => prefs.updateUser({ layout: "floating" }));
+  flushSync(() => field() && press(field(), "Escape"));
+  hear("look behind her", 1);
+  expect(find(".jc-line")?.textContent).toBe("Boblook behind her");
+  click(".jc-line");
+  expect(find(".jc-card .jc-who")?.textContent).toBe("Bob");
+  expect(find(".jc-line")).toBeNull();
 });

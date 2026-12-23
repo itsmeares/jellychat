@@ -5,9 +5,11 @@ import type { Side } from "../core/types";
 import { Panel } from "./Panel";
 import { useServices } from "./context";
 
-type Props = { open: boolean; side: Side; width: number; glass: boolean; onClose: () => void };
+type Props = { open: boolean; side: Side; width: number; glass: boolean; inset: boolean; onClose: () => void };
 
-export function Dock({ open, side, width, glass, onClose }: Props) {
+const insetGap = 12;
+
+export function Dock({ open, side, width, glass, inset, onClose }: Props) {
   const { prefs } = useServices();
   const [live, setLive] = useState<number | null>(null);
   const drag = useRef<{ startX: number; startWidth: number } | null>(null);
@@ -27,13 +29,13 @@ export function Dock({ open, side, width, glass, onClose }: Props) {
     if (!open || phonePortrait) return;
     root.dataset.jcDock = side;
     if (glass) root.dataset.jcGlass = "1";
-    root.style.setProperty("--jc-dock", shown + "px");
+    root.style.setProperty("--jc-dock", `min(${shown + (inset ? insetGap : 0)}px, 46vw)`);
     return () => {
       delete root.dataset.jcDock;
       delete root.dataset.jcGlass;
       root.style.removeProperty("--jc-dock");
     };
-  }, [open, side, shown, glass, phonePortrait]);
+  }, [open, side, shown, glass, inset, phonePortrait]);
 
   const onDown = (event: React.PointerEvent<HTMLDivElement>) => {
     drag.current = { startX: event.clientX, startWidth: width };
@@ -56,6 +58,7 @@ export function Dock({ open, side, width, glass, onClose }: Props) {
     <aside
       className="jc-dock"
       data-edge={side}
+      data-inset={inset ? "1" : undefined}
       data-hidden={open ? "0" : "1"}
       aria-hidden={!open}
       aria-label="JellyChat"

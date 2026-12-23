@@ -7,12 +7,11 @@ import { useStore } from "./hooks";
 
 type Props = {
   autoFocus?: boolean;
-  compact?: boolean;
 };
 
 const maxLength = 500;
 
-export function Composer({ autoFocus, compact }: Props) {
+export function Composer({ autoFocus }: Props) {
   const { room, prefs } = useServices();
   const { draft, reply } = useStore(room);
   const user = useStore(prefs).user;
@@ -64,13 +63,6 @@ export function Composer({ autoFocus, compact }: Props) {
 
   return (
     <div className="jc-comp" onKeyDown={onKeyDown}>
-      {!compact && (
-        <div className="jc-qr" role="group" aria-label="Quick reactions">
-          {user.quick.map((emoji) => (
-            <button key={emoji} type="button" onClick={() => { react(emoji); prefs.recordRecent(emoji); }} aria-label={"React " + emoji}>{emoji}</button>
-          ))}
-        </div>
-      )}
       {reply && (
         <div className="jc-chip">
           <span>Replying to <b>{reply.userName}</b>: {reply.text}</span>
@@ -103,8 +95,15 @@ export function Composer({ autoFocus, compact }: Props) {
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(); }
             }}
           />
+          {!draft && (
+            <div className="jc-qi" role="group" aria-label="Quick reactions">
+              {user.quick.slice(0, 3).map((emoji) => (
+                <button key={emoji} type="button" onClick={() => { react(emoji); prefs.recordRecent(emoji); }} aria-label={"React " + emoji}>{emoji}</button>
+              ))}
+            </div>
+          )}
         </div>
-        <button className="jc-go" type="button" aria-label="Send" aria-disabled={!draft.trim()} onClick={submit}><Icon name="send" /></button>
+        <button className="jc-go" type="button" hidden={!draft.trim()} aria-label="Send" aria-disabled={!draft.trim()} onClick={submit}><Icon name="send" /></button>
       </div>
     </div>
   );

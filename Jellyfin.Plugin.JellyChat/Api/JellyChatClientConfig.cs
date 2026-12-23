@@ -10,7 +10,7 @@ public sealed class JellyChatClientConfig
     /// <summary>
     /// Gets or sets the default theme.
     /// </summary>
-    public string Theme { get; set; } = "violet";
+    public string Theme { get; set; } = "jellyfin";
 
     /// <summary>
     /// Gets or sets the default layout.
@@ -43,11 +43,6 @@ public sealed class JellyChatClientConfig
     public bool AllowUserAppearance { get; set; } = true;
 
     /// <summary>
-    /// Gets or sets the Custom theme preset it starts from.
-    /// </summary>
-    public string CustomBase { get; set; } = "violet";
-
-    /// <summary>
     /// Gets or sets the Custom theme corner style.
     /// </summary>
     public string CustomCorners { get; set; } = "soft";
@@ -74,7 +69,6 @@ public sealed class JellyChatClientConfig
             AutoHide = configuration.DefaultAutoHide,
             ShortcutEnabled = configuration.ShortcutEnabled,
             AllowUserAppearance = configuration.AllowUserAppearance,
-            CustomBase = JellyChatThemeValues.Base(configuration.CustomBase),
             CustomCorners = JellyChatThemeValues.Corners(configuration.CustomCorners),
             CustomGlass = configuration.CustomGlass
         };

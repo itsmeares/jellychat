@@ -109,14 +109,13 @@ export function normalizeSync(value: unknown): SyncResponse {
 }
 
 export const defaultServerConfig: ServerConfig = {
-  theme: "violet",
+  theme: "jellyfin",
   layout: "docked",
   messageSide: "left",
   messageStyle: "bubbles",
   autoHide: true,
   shortcutEnabled: true,
   allowUserAppearance: true,
-  customBase: "violet",
   customCorners: "soft",
   customGlass: false
 };
@@ -125,14 +124,13 @@ export function normalizeServerConfig(value: unknown): ServerConfig {
   const source = bag(value);
   const fallback = defaultServerConfig;
   return {
-    theme: oneOf(pick(source, "Theme"), ["violet", "glass", "custom"], fallback.theme),
+    theme: oneOf(pick(source, "Theme"), ["jellyfin", "violet", "custom"], fallback.theme),
     layout: oneOf(pick(source, "Layout"), ["docked", "floating"], fallback.layout),
     messageSide: oneOf(pick(source, "MessageSide"), ["left", "right"], fallback.messageSide),
     messageStyle: oneOf(pick(source, "MessageStyle"), ["bubbles", "flat"], fallback.messageStyle),
     autoHide: bool(pick(source, "AutoHide"), fallback.autoHide),
     shortcutEnabled: bool(pick(source, "ShortcutEnabled"), fallback.shortcutEnabled),
     allowUserAppearance: bool(pick(source, "AllowUserAppearance"), fallback.allowUserAppearance),
-    customBase: oneOf(pick(source, "CustomBase"), ["violet", "glass"], fallback.customBase),
     customCorners: oneOf(pick(source, "CustomCorners"), ["sharp", "soft", "pill"], fallback.customCorners),
     customGlass: bool(pick(source, "CustomGlass"), fallback.customGlass)
   };

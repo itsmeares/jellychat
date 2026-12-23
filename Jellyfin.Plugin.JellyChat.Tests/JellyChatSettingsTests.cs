@@ -21,13 +21,13 @@ public sealed class JellyChatSettingsTests
     }
 
     [Fact]
-    public void FreshConfigurationKeepsTheVioletDefault()
+    public void FreshConfigurationStartsWithTheJellyfinLook()
     {
         var configuration = new PluginConfiguration();
 
         JellyChatConfigurationMigration.Apply(configuration);
 
-        Assert.Equal("violet", configuration.DefaultTheme);
+        Assert.Equal("jellyfin", configuration.DefaultTheme);
         Assert.Equal("docked", configuration.DefaultLayout);
     }
 
@@ -45,7 +45,9 @@ public sealed class JellyChatSettingsTests
     [Fact]
     public void UnknownChoicesFallBackAndBlurIsClamped()
     {
-        Assert.Equal("violet", JellyChatThemeValues.Theme("neon"));
+        Assert.Equal("jellyfin", JellyChatThemeValues.Theme("neon"));
+        Assert.Equal("jellyfin", JellyChatThemeValues.Theme("glass"));
+        Assert.Equal("violet", JellyChatThemeValues.Theme("violet"));
         Assert.Equal("floating", JellyChatThemeValues.Layout(" Floating "));
         Assert.Equal(60, JellyChatThemeValues.Blur(500));
         Assert.Equal(0, JellyChatThemeValues.Blur(0));

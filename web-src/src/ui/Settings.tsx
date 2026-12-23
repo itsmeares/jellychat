@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api } from "../core/api";
 import { quickDefault, widthMax, widthMin } from "../core/settings";
-import type { Layout, MessageStyle, RoomInfo, Side, UserTheme } from "../core/types";
+import type { Layout, RoomInfo, Side, UserTheme } from "../core/types";
 import { Row, Seg, Toggle } from "./Controls";
 import { EmojiPicker } from "./EmojiPicker";
 import { useServices } from "./context";
@@ -34,20 +34,20 @@ export function Settings({ room, onRoom }: { room: RoomInfo; onRoom: (room: Room
       <h5>Look</h5>
       {lock && <p className="lock">The server owner set the look for everyone. You can still change width, side and quick emoji.</p>}
       <div className="stack">
-        <Seg<UserTheme> full disabled={lock} value={lock ? server.theme : user.theme} onChange={(theme) => prefs.updateUser({ theme })} options={[["violet", "Violet"], ["glass", "Glass"], ["server", "Server default"]]} />
-        <Seg<Layout> full disabled={lock} value={resolved.layout} onChange={(layout) => prefs.updateUser({ layout })} options={[["docked", "Docked"], ["floating", "Floating"]]} />
+        <Seg<UserTheme> full disabled={lock} value={lock ? server.theme : user.theme} onChange={(theme) => prefs.updateUser({ theme })} options={[["jellyfin", "Jellyfin"], ["violet", "Violet"], ["server", "Server default"]]} />
+        <Seg<Layout> full disabled={lock} value={resolved.layout} onChange={(layout) => prefs.updateUser({ layout })} options={[["docked", "Beside the movie"], ["floating", "On the movie"]]} />
       </div>
-      <Row label="My messages"><Seg<Side> disabled={lock} value={resolved.messageSide} onChange={(messageSide) => prefs.updateUser({ messageSide })} options={[["left", "Left"], ["right", "Right"]]} /></Row>
-      <Row label="Message style"><Seg<MessageStyle> disabled={lock} value={resolved.messageStyle} onChange={(messageStyle) => prefs.updateUser({ messageStyle })} options={[["bubbles", "Bubbles"], ["flat", "Flat"]]} /></Row>
       {resolved.layout === "floating" && <Row label="Hide while watching"><Toggle label="Hide while watching" disabled={lock} checked={resolved.autoHide} onChange={(autoHide) => prefs.updateUser({ autoHide })} /></Row>}
 
-      <h5>This device</h5>
-      <Row label="Width"><input type="range" min={widthMin} max={widthMax} step={10} value={device.width} aria-label="Panel width" onChange={(event) => prefs.updateDevice({ width: Number(event.target.value) })} /></Row>
-      <Row label="Panel side"><Seg<Side> value={device.side} onChange={(side) => prefs.updateDevice({ side })} options={[["left", "Left"], ["right", "Right"]]} /></Row>
+      <div className="jc-wide">
+        <h5>This device</h5>
+        <Row label="Width"><input type="range" min={widthMin} max={widthMax} step={10} value={device.width} aria-label="Panel width" onChange={(event) => prefs.updateDevice({ width: Number(event.target.value) })} /></Row>
+        <Row label="Panel side"><Seg<Side> value={device.side} onChange={(side) => prefs.updateDevice({ side })} options={[["left", "Left"], ["right", "Right"]]} /></Row>
 
-      <h5>Keyboard</h5>
-      <Row label="Press C to open chat"><Toggle label="Keyboard shortcut" disabled={!server.shortcutEnabled} checked={resolved.shortcut} onChange={(shortcut) => prefs.updateUser({ shortcut })} /></Row>
-      {!server.shortcutEnabled && <p className="note">The server owner turned the shortcut off.</p>}
+        <h5>Keyboard</h5>
+        <Row label="Press C to open chat"><Toggle label="Keyboard shortcut" disabled={!server.shortcutEnabled} checked={resolved.shortcut} onChange={(shortcut) => prefs.updateUser({ shortcut })} /></Row>
+        {!server.shortcutEnabled && <p className="note">The server owner turned the shortcut off.</p>}
+      </div>
 
       <h5>Quick emoji</h5>
       <p className="note">Pick a slot, then pick an emoji.</p>

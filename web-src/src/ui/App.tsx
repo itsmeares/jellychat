@@ -2,33 +2,34 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { currentUserId } from "../core/api";
 import { isEditable, portalTarget, syncPlayButton } from "../core/host";
+import { Avatar } from "./Avatar";
 import { Dock } from "./Dock";
-import { Floating, type FloatMode } from "./Floating";
+import { Floating } from "./Floating";
 import { ReactionOverlay } from "./ReactionOverlay";
 import { EdgeTab, HeaderButton, useHeaderSlot } from "./Triggers";
 import { useServices } from "./context";
 import { useStore } from "./hooks";
+import { usePhoneSplit } from "./phone";
 import { usePlayer } from "./player";
 
 const toastMs = 5000;
-const peekMs = 9000;
 const idleHideMs = 7000;
 
-type Latest = { name: string; text: string; recent: Array<{ name: string; text: string }> };
+type Mode = "quiet" | "toast" | "open";
+type Latest = { name: string; text: string };
 
 export function App() {
   const { room, prefs } = useServices();
   const roomState = useStore(room);
   const { resolved } = useStore(prefs);
   const inGroup = !!roomState.room?.inGroup;
-  const [mode, setMode] = useState<FloatMode>("quiet");
+  const [mode, setMode] = useState<Mode>("quiet");
   const [unread, setUnread] = useState(0);
   const [latest, setLatest] = useState<Latest | null>(null);
   const [target, setTarget] = useState<HTMLElement>(portalTarget);
   const lastActivity = useRef(Date.now());
   const modeRef = useRef(mode);
   modeRef.current = mode;
-  const recent = useRef<Array<{ name: string; text: string }>>([]);
 
   const player = usePlayer();
   const floating = resolved.layout === "floating";
@@ -45,28 +46,21 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!inGroup) { setMode("quiet"); setUnread(0); setLatest(null); recent.current = []; }
+    if (!inGroup) { setMode("quiet"); setUnread(0); setLatest(null); }
   }, [inGroup]);
 
   useEffect(() => room.onSignal((signal) => {
-    if (signal.kind !== "message" || signal.mine) return;
-    const name = signal.event.userName || "Someone";
-    const line = { name, text: signal.event.text };
-    recent.current = [...recent.current, line].slice(-3);
-    if (modeRef.current === "open") return;
+    if (signal.kind !== "message" || signal.mine || modeRef.current === "open") return;
     setUnread((count) => count + 1);
-    setLatest({ ...line, recent: recent.current });
-    if (!floating) return;
-    const toMe = !!signal.event.replyTo && signal.event.replyTo.userId === currentUserId();
-    setMode(toMe || modeRef.current === "peek" ? "peek" : "toast");
-    lastActivity.current = Date.now();
+    if (floating) return;
+    setLatest({ name: signal.event.userName || "Someone", text: signal.event.text });
+    setMode("toast");
   }), [room, floating]);
 
   useEffect(() => {
-    if (mode !== "toast" && mode !== "peek") return;
-    const limit = mode === "toast" ? toastMs : peekMs;
-    const timer = setInterval(() => { if (Date.now() - lastActivity.current >= limit) setMode("quiet"); }, 500);
-    return () => clearInterval(timer);
+    if (mode !== "toast") return;
+    const timer = setTimeout(() => setMode("quiet"), toastMs);
+    return () => clearTimeout(timer);
   }, [mode, latest]);
 
   useEffect(() => {
@@ -93,6 +87,7 @@ export function App() {
   }, [inGroup, resolved.shortcut, toggle]);
 
   const header = useHeaderSlot(true);
+  usePhoneSplit(inGroup && open && player.onVideo);
 
   if (!inGroup) return <HeaderButton {...header} unread={0} open={false} idle onClick={() => syncPlayButton()?.click()} />;
 
@@ -107,14 +102,20 @@ export function App() {
 
   // Jellyfin's video player changes the volume on any wheel event that reaches document.
   const tree = (
-    <div className="jc" onWheel={(event) => event.stopPropagation()} onKeyDown={onKeyDown} onKeyUp={guardKeys} data-theme={resolved.theme} data-style={resolved.messageStyle} data-side={resolved.messageSide} data-layout={resolved.layout} data-corners={resolved.theme === "custom" ? resolved.customCorners : undefined} data-glass={resolved.theme === "custom" && resolved.customGlass ? "1" : undefined} style={{ ["--jc-w" as string]: resolved.width + "px" }}>
+    <div className="jc" onWheel={(event) => event.stopPropagation()} onKeyDown={onKeyDown} onKeyUp={guardKeys} data-theme={resolved.theme} data-style={resolved.messageStyle} data-side={resolved.messageSide} data-layout={resolved.layout} data-video={player.onVideo ? "1" : "0"} data-controls={player.controls ? "1" : "0"} data-corners={resolved.theme === "custom" ? resolved.customCorners : undefined} data-glass={resolved.theme === "custom" && resolved.customGlass ? "1" : undefined} style={{ ["--jc-w" as string]: resolved.width + "px" }}>
       <ReactionOverlay />
       {floating ? (
-        <Floating mode={mode} side={resolved.side} visible={player.onVideo && player.controls} unread={player.onVideo ? unread : 0} latest={latest} onOpen={openChat} onClose={closeChat} onActivity={() => { lastActivity.current = Date.now(); }} />
+        <Floating open={open} side={resolved.side} controls={player.controls} onVideo={player.onVideo} onOpen={openChat} onClose={closeChat} onActivity={() => { lastActivity.current = Date.now(); }} />
       ) : (
         <>
-          <Dock open={open} side={resolved.side} width={resolved.width} glass={resolved.theme === "glass" || (resolved.theme === "custom" && resolved.customGlass)} onClose={closeChat} />
-          {!open && player.onVideo && (player.controls || unread > 0) && <EdgeTab side={resolved.side} unread={unread} onClick={openChat} />}
+          <Dock open={open} side={resolved.side} width={resolved.width} glass={resolved.theme === "custom" && resolved.customGlass} inset={resolved.messageStyle === "bubbles"} onClose={closeChat} />
+          {latest && (
+            <button className="jc-toast" data-side={resolved.side} data-on={mode === "toast" ? "1" : "0"} inert={mode !== "toast"} type="button" onClick={openChat}>
+              <Avatar name={latest.name} small />
+              <span><b>{latest.name}</b>{latest.text}</span>
+            </button>
+          )}
+          {mode === "quiet" && resolved.theme !== "jellyfin" && player.onVideo && player.controls && <EdgeTab side={resolved.side} unread={unread} onClick={openChat} />}
         </>
       )}
     </div>

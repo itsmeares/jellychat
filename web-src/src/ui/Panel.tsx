@@ -13,7 +13,6 @@ type Props = {
   onClose: () => void;
   onHide?: () => void;
   autoFocus?: boolean;
-  compact?: boolean;
 };
 
 function unlockError(error: unknown): string {
@@ -45,7 +44,7 @@ function LockedRoom({ onUnlocked }: { onUnlocked: (room: RoomInfo) => void }) {
   );
 }
 
-export function Panel({ onClose, onHide, autoFocus, compact }: Props) {
+export function Panel({ onClose, onHide, autoFocus }: Props) {
   const { room: store } = useServices();
   const state = useStore(store);
   const [view, setView] = useState<"chat" | "settings">("chat");
@@ -78,7 +77,7 @@ export function Panel({ onClose, onHide, autoFocus, compact }: Props) {
       ) : (
         <>
           <MessageList items={state.items} typing={state.typing} offline={state.offline} onReply={store.setReply} onRetry={store.retry} />
-          <Composer compact={compact} autoFocus={autoFocus} />
+          <Composer autoFocus={autoFocus} />
         </>
       )}
     </>

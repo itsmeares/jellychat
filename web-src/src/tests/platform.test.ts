@@ -25,8 +25,9 @@ describe("emoji search", () => {
 
 describe("normalizeServerConfig", () => {
   it("accepts server PascalCase and falls back on bad values", () => {
-    expect(normalizeServerConfig({ Theme: "glass", Layout: "floating", MessageSide: "sideways", AllowUserAppearance: false })).toMatchObject({ theme: "glass", layout: "floating", messageSide: "left", allowUserAppearance: false });
-    expect(normalizeServerConfig(null).theme).toBe("violet");
+    expect(normalizeServerConfig({ Theme: "Glass", Layout: "floating", MessageSide: "sideways", AllowUserAppearance: false })).toMatchObject({ theme: "jellyfin", layout: "floating", messageSide: "left", allowUserAppearance: false });
+    expect(normalizeServerConfig({ Theme: "violet" }).theme).toBe("violet");
+    expect(normalizeServerConfig(null).theme).toBe("jellyfin");
   });
 });
 

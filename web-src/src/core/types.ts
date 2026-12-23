@@ -1,4 +1,4 @@
-export type Theme = "violet" | "glass" | "custom";
+export type Theme = "jellyfin" | "violet" | "custom";
 export type UserTheme = Theme | "server";
 export type Layout = "docked" | "floating";
 export type Side = "left" | "right";
@@ -12,7 +12,6 @@ export type ServerConfig = {
   autoHide: boolean;
   shortcutEnabled: boolean;
   allowUserAppearance: boolean;
-  customBase: "violet" | "glass";
   customCorners: "sharp" | "soft" | "pill";
   customGlass: boolean;
 };
@@ -20,8 +19,6 @@ export type ServerConfig = {
 export type UserPrefs = {
   theme: UserTheme;
   layout: Layout | null;
-  messageSide: Side | null;
-  messageStyle: MessageStyle | null;
   autoHide: boolean | null;
   shortcut: boolean;
   quick: string[];
@@ -38,11 +35,11 @@ export type Resolved = {
   theme: Theme;
   layout: Layout;
   messageSide: Side;
-  messageStyle: MessageStyle;
+  /** "lines" is the text on the movie in the floating layout. */
+  messageStyle: MessageStyle | "lines";
   autoHide: boolean;
   shortcut: boolean;
   locked: boolean;
-  customBase: "violet" | "glass";
   customCorners: "sharp" | "soft" | "pill";
   customGlass: boolean;
   width: number;

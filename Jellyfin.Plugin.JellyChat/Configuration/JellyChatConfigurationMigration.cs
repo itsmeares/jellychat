@@ -30,7 +30,6 @@ internal static class JellyChatConfigurationMigration
         if (hasLegacyColors)
         {
             configuration.DefaultTheme = "custom";
-            configuration.CustomBase = "violet";
             configuration.CustomAccent = Prefer(configuration.CustomAccent, configuration.AccentColor);
             configuration.CustomBackground = Prefer(configuration.CustomBackground, configuration.DrawerBackgroundColor);
             configuration.CustomSurface = Prefer(configuration.CustomSurface, configuration.PanelBackgroundColor);

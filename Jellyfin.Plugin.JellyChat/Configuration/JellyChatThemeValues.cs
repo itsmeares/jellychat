@@ -8,15 +8,13 @@ namespace Jellyfin.Plugin.JellyChat.Configuration;
 /// </summary>
 internal static partial class JellyChatThemeValues
 {
-    internal static string Theme(string? value) => OneOf(value, "violet", ["violet", "glass", "custom"]);
+    internal static string Theme(string? value) => OneOf(value, "jellyfin", ["jellyfin", "violet", "custom"]);
 
     internal static string Layout(string? value) => OneOf(value, "docked", ["docked", "floating"]);
 
     internal static string Side(string? value) => OneOf(value, "left", ["left", "right"]);
 
     internal static string Style(string? value) => OneOf(value, "bubbles", ["bubbles", "flat"]);
-
-    internal static string Base(string? value) => OneOf(value, "violet", ["violet", "glass"]);
 
     internal static string Corners(string? value) => OneOf(value, "soft", ["sharp", "soft", "pill"]);
 
