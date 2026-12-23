@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError, api } from "../core/api";
+import { normalizeEvent } from "../core/normalize";
 import { PrefsStore } from "../core/prefs";
 import { RoomStore } from "../core/room";
 import type { RoomInfo } from "../core/types";
@@ -133,4 +134,22 @@ it("puts new messages on the movie in the floating layout, and opens chat from t
   click(".jc-line");
   expect(find(".jc-card .jc-who")?.textContent).toBe("Bob");
   expect(find(".jc-line")).toBeNull();
+});
+
+it("takes the message of the last room off the screen in a new room", async () => {
+  press(field(), "Escape");
+  const event = normalizeEvent({ Id: "e1", Sequence: 1, Type: "chat.message", UserId: "bob", UserName: "Bob", CreatedAtUtc: new Date().toISOString(), Text: "hi there" });
+  flushSync(() => room.applySync({ room: info, roomVersion: "v", events: [event] }));
+  expect(find(".jc-toast")?.textContent).toContain("hi there");
+  flushSync(() => room.applySync({ room: { ...info, groupId: "g2" }, roomVersion: "w", events: [] }));
+  await vi.waitFor(() => expect(find(".jc-toast")).toBeNull());
+});
+
+it("goes back to the message field after Send", () => {
+  vi.spyOn(room, "sendDraft").mockResolvedValue();
+  type(field(), "hello");
+  const send = find('[aria-label="Send"]')!;
+  send.focus();
+  flushSync(() => send.click());
+  expect(document.activeElement).toBe(field());
 });

@@ -29,7 +29,7 @@ export function Dock({ open, side, width, glass, inset, onClose }: Props) {
     if (!open || phonePortrait) return;
     root.dataset.jcDock = side;
     if (glass) root.dataset.jcGlass = "1";
-    root.style.setProperty("--jc-dock", `min(${shown + (inset ? insetGap : 0)}px, 46vw)`);
+    root.style.setProperty("--jc-dock", `calc(min(${shown}px, 46vw) + ${inset ? insetGap : 0}px)`);
     return () => {
       delete root.dataset.jcDock;
       delete root.dataset.jcGlass;

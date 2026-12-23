@@ -19,7 +19,7 @@ it.each([false, true])("updates dock spacing after rotation (initial portrait: %
   const check = (portrait: boolean) => {
     expect(html.dataset.jcDock).toBe(portrait ? undefined : "right");
     expect(html.dataset.jcGlass).toBe(portrait ? undefined : "1");
-    expect(html.style.getPropertyValue("--jc-dock")).toBe(portrait ? "" : "min(320px, 46vw)");
+    expect(html.style.getPropertyValue("--jc-dock")).toBe(portrait ? "" : "calc(min(320px, 46vw) + 0px)");
   };
   try {
     flushSync(() => root.render(createElement(Dock, { open: true, side: "right", width: 320, glass: true, inset: false, onClose: () => {} })));

@@ -23,6 +23,7 @@ export function App() {
   const roomState = useStore(room);
   const { resolved } = useStore(prefs);
   const inGroup = !!roomState.room?.inGroup;
+  const groupId = roomState.room?.groupId;
   const [mode, setMode] = useState<Mode>("quiet");
   const [unread, setUnread] = useState(0);
   const [latest, setLatest] = useState<Latest | null>(null);
@@ -46,8 +47,10 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!inGroup) { setMode("quiet"); setUnread(0); setLatest(null); }
-  }, [inGroup]);
+    setUnread(0);
+    setLatest(null);
+    if (!inGroup) setMode("quiet");
+  }, [inGroup, groupId]);
 
   useEffect(() => room.onSignal((signal) => {
     if (signal.kind !== "message" || signal.mine || modeRef.current === "open") return;
@@ -105,7 +108,7 @@ export function App() {
     <div className="jc" onWheel={(event) => event.stopPropagation()} onKeyDown={onKeyDown} onKeyUp={guardKeys} data-theme={resolved.theme} data-style={resolved.messageStyle} data-side={resolved.messageSide} data-layout={resolved.layout} data-video={player.onVideo ? "1" : "0"} data-controls={player.controls ? "1" : "0"} data-corners={resolved.theme === "custom" ? resolved.customCorners : undefined} data-glass={resolved.theme === "custom" && resolved.customGlass ? "1" : undefined} style={{ ["--jc-w" as string]: resolved.width + "px" }}>
       <ReactionOverlay />
       {floating ? (
-        <Floating open={open} side={resolved.side} controls={player.controls} onVideo={player.onVideo} onOpen={openChat} onClose={closeChat} onActivity={() => { lastActivity.current = Date.now(); }} />
+        <Floating key={groupId} open={open} side={resolved.side} controls={player.controls} onVideo={player.onVideo} onOpen={openChat} onClose={closeChat} onActivity={() => { lastActivity.current = Date.now(); }} />
       ) : (
         <>
           <Dock open={open} side={resolved.side} width={resolved.width} glass={resolved.theme === "custom" && resolved.customGlass} inset={resolved.messageStyle === "bubbles"} onClose={closeChat} />

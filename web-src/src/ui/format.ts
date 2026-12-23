@@ -11,9 +11,9 @@ function hueOf(seed: string): number {
   return avatarHues[hash % avatarHues.length][0];
 }
 
-/** The same hue as the person's avatar, light enough to read on a dark background. */
+/** The same hue as the person's avatar, light on a dark background and dark on a light one. The text color tells which it is. */
 export function nameColor(seed: string): string {
-  return `hsl(${hueOf(seed)} 80% 78%)`;
+  return `hsl(from var(--jc-tx) ${hueOf(seed)} 80% clamp(28, l, 78))`;
 }
 
 export function avatarStyle(seed: string): { background: string } {

@@ -32,6 +32,8 @@ export function Composer({ autoFocus }: Props) {
     if (!draft.trim()) return;
     void room.sendDraft();
     setPicker(false);
+    // The Send button disappears, and on a phone the keyboard would close with it.
+    input.current?.focus();
   };
 
   const insert = (emoji: string) => {

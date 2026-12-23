@@ -1,8 +1,8 @@
 /* Colors and corners. The Custom theme reads the --jellychat-custom-* variables written by the server. */
 .jc{
-  --jc-bg:var(--jf-palette-background-default,#101010);--jc-surf:var(--jf-palette-background-paper,#202020);--jc-pop:#2a2a2a;
+  --jc-bg:var(--jf-palette-background-default,#101010);--jc-surf:var(--jf-palette-background-paper,#202020);--jc-pop:color-mix(in srgb,var(--jc-bg) 89%,var(--jc-tx));
   --jc-tx:var(--jf-palette-text-primary,#fff);--jc-mu:var(--jf-palette-text-secondary,rgba(255,255,255,.7));--jc-line:var(--jf-palette-divider,rgba(255,255,255,.12));
-  --jc-ac:var(--jf-palette-primary-main,#00a4dc);--jc-acfg:var(--jf-palette-primary-contrastText,#fff);--jc-soft:color-mix(in srgb,var(--jc-ac) 24%,transparent);--jc-hover:rgba(255,255,255,.08);
+  --jc-ac:var(--jf-palette-primary-main,#00a4dc);--jc-acfg:var(--jf-palette-primary-contrastText,#fff);--jc-soft:color-mix(in srgb,var(--jc-ac) 24%,transparent);--jc-hover:color-mix(in srgb,var(--jc-tx) 8%,transparent);
   --jc-rad:4px;--jc-in:4px;--jc-card:4px;--jc-blur:0px;--jc-shadow:0 14px 40px rgba(0,0,0,.5);
   font-size:14px;line-height:1.4;font-family:inherit;color:var(--jc-tx);-webkit-font-smoothing:antialiased;box-sizing:border-box;
 }
@@ -93,8 +93,9 @@
 .jc-tb button{all:unset;cursor:pointer;display:grid;place-items:center;width:28px;height:28px;border-radius:var(--jc-rad);background:var(--jc-pop);box-shadow:0 0 0 1px var(--jc-line);color:var(--jc-mu)}
 .jc-tb button:hover{color:var(--jc-tx)}.jc .jc-tb .jc-i{width:14px;height:14px}
 @media (hover:none){
-  .jc-tb{display:none}
-  .jc-m.tapped .jc-tb{display:flex;position:static;opacity:1;pointer-events:auto;gap:8px;margin:4px 0}
+  /* Invisible, not gone, so a keyboard can still reach the buttons. */
+  .jc-tb:not(:has(:focus-visible)){opacity:0;pointer-events:none}
+  .jc-m.tapped .jc-tb.jc-tb{display:flex;position:static;opacity:1;pointer-events:auto;gap:8px;margin:4px 0}
   .jc-tb button{width:38px;height:38px}
   .jc-log p{cursor:pointer}
 }
@@ -192,10 +193,10 @@
 .jc-locked p{margin:0;color:var(--jc-mu);font-size:13px}.jc-err{color:#fb7e79!important}
 
 /* On the movie */
-.jc-lines{position:fixed;bottom:36px;width:min(400px,calc(100vw - 32px));z-index:1248;display:flex;flex-direction:column;align-items:flex-start;pointer-events:none;transition:bottom .25s ease}
+.jc-lines{--jc-tx:#fff;position:fixed;bottom:36px;width:min(400px,calc(100vw - 32px));z-index:1248;display:flex;flex-direction:column;align-items:flex-start;pointer-events:none;transition:bottom .25s ease}
 .jc-lines[data-side="right"]{right:28px}.jc-lines[data-side="left"]{left:28px}
 .jc-lines[data-controls="1"]{bottom:116px}
-.jc-lines .jc-line{all:unset;display:block;margin-top:5px;pointer-events:auto;cursor:pointer;font-size:16.5px;line-height:1.4;font-weight:500;color:#fff;text-shadow:var(--jc-text-shadow);overflow-wrap:anywhere;animation:jcline 9s ease both}
+.jc-lines .jc-line{all:unset;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:5px;pointer-events:auto;cursor:pointer;font-size:16.5px;line-height:1.4;font-weight:500;color:#fff;text-shadow:var(--jc-text-shadow);overflow-wrap:anywhere;animation:jcline 9s ease both}
 .jc-line b,.jc-who{font-weight:700;margin-right:8px}
 @keyframes jcline{0%{opacity:0;transform:translateY(8px)}3%{opacity:1;transform:none}88%{opacity:1}100%{opacity:0}}
 .jc-say{pointer-events:auto;cursor:pointer;display:inline-flex;align-items:center;gap:9px;height:40px;margin-top:11px;padding:0 18px 0 14px;border:0;border-radius:99px;background:rgba(0,0,0,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);color:rgba(255,255,255,.86);font-size:14px;transition:opacity .2s}
@@ -231,6 +232,7 @@
 @media (hover:none){.jc :is(.jc-inp,.jc-pop,.jc-pwd) input{font-size:16px}}
 @media (max-width:640px) and (orientation:portrait){
   .jc .jc-dock,.jc .jc-card{top:auto;left:0;right:0;bottom:var(--jc-kb,0px);width:100%;max-width:none;height:min(78dvh,calc(100dvh - var(--jc-kb,0px)));z-index:1260;border:0;border-radius:var(--jc-card) var(--jc-card) 0 0;box-shadow:0 -20px 50px rgba(0,0,0,.5);transition:transform .25s ease}
+  .jc .jc-dock[data-inset][data-edge]{left:0;right:0}
   .jc .jc-dock[data-hidden="1"]{transform:translateY(calc(100% + 24px))}
   .jc[data-video="1"] .jc-dock,.jc[data-video="1"][data-controls] .jc-card{top:var(--jc-split);bottom:var(--jc-kb,0px);height:auto;border-radius:0;box-shadow:none}
   .jc[data-video="1"] .jc-card{background:#000}.jc[data-video="1"] .jc-card::before{display:none}
@@ -255,7 +257,7 @@ html[data-jc-split] .videoOsdBottom{bottom:calc(100dvh - var(--jc-split))!import
 .jc-fl{position:absolute;bottom:120px;font-size:30px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.55));animation:jcrise 2.6s ease-out forwards}
 @keyframes jcrise{0%{transform:translate(0,0) scale(.6);opacity:0}12%{opacity:1;transform:translate(0,-20px) scale(1)}100%{transform:translate(var(--dx),-300px) scale(1.15);opacity:0}}
 @keyframes jcfade{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.jc-fl{animation:jcfade 1.6s linear forwards}.jc-dots i{animation:none;opacity:.6}.jc-line{animation:jcfade 9s linear both}.jc-dock,.jc-toast,.jc-lines{transition:none}}
+@media (prefers-reduced-motion:reduce){.jc-fl{animation:jcfade 1.6s linear forwards}.jc-dots i{animation:none;opacity:.6}.jc-lines .jc-line{animation:jcfade 9s linear both}.jc .jc-dock,.jc-toast,.jc-lines{transition:none}}
 
 /* Docked layout: make room for the panel. --jc-dock is set on <html>. */
 html[data-jc-dock]{background:#0c0c11!important}
