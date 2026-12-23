@@ -22,6 +22,7 @@ public class JellyChatEventStore
     private const int PasswordHashLength = 32;
     private const int PasswordIterations = 100000;
     private const string TypingUpdateEventType = "typing.update";
+    private const string DeletedQuote = "Deleted message";
     private const string MessageUpdateEventType = "message.update";
     private static readonly TimeSpan UnlockWindow = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan TypingEventTtl = TimeSpan.FromSeconds(6);
@@ -181,7 +182,7 @@ public class JellyChatEventStore
                 return false;
             }
 
-            var stored = state.Events.Find(roomEvent => roomEvent.Id == messageId && string.Equals(roomEvent.Type, "chat.message", StringComparison.Ordinal));
+            var stored = FindMessage(state, messageId);
             if (stored is null)
             {
                 return true;
@@ -210,6 +211,64 @@ public class JellyChatEventStore
             }
 
             message = StoreUpdateLocked(state, stored);
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Changes a chat message, or deletes it when there is no new text. Quotes of it in replies change too.
+    /// </summary>
+    /// <param name="room">The room snapshot.</param>
+    /// <param name="sessionId">The caller's session.</param>
+    /// <param name="userId">The caller.</param>
+    /// <param name="messageId">The message.</param>
+    /// <param name="text">The new text, or null to delete.</param>
+    /// <param name="message">The message as it is now, or null when it is gone.</param>
+    /// <returns>False when the caller may not change this message.</returns>
+    internal bool TryChangeMessage(
+        JellyChatSyncPlayRoomSnapshot room,
+        string sessionId,
+        Guid userId,
+        Guid messageId,
+        string? text,
+        out JellyChatEvent? message)
+    {
+        lock (_syncLock)
+        {
+            message = null;
+            var state = ReconcileRoomLocked(room);
+            if (!TryAuthorizeContentAccess(state, room, sessionId, userId))
+            {
+                return false;
+            }
+
+            var stored = FindMessage(state, messageId);
+            if (stored is null)
+            {
+                return true;
+            }
+
+            if (stored.UserId != userId && (text is not null || !IsOwner(state, userId)))
+            {
+                return false;
+            }
+
+            stored.Text = text;
+            stored.Edited = text is not null;
+            if (text is null)
+            {
+                stored.Deleted = true;
+                stored.ReplyTo = null;
+                stored.Reactions = [];
+            }
+
+            message = StoreUpdateLocked(state, stored);
+            foreach (var reply in state.Events.Where(roomEvent => IsReplyTo(roomEvent, messageId)).ToList())
+            {
+                reply.ReplyTo!.MessagePreview = Quote(stored);
+                StoreUpdateLocked(state, reply);
+            }
+
             return true;
         }
     }
@@ -436,6 +495,12 @@ public class JellyChatEventStore
     private JellyChatEvent StoreLocked(GroupRoomState state, JellyChatEvent roomEvent)
     {
         var addedEvent = Snapshot(roomEvent);
+        // The quote comes from the stored message, so a reply cannot bring back deleted text.
+        if (state.Events.Find(stored => IsReplyTo(addedEvent, stored.Id)) is { } quoted)
+        {
+            addedEvent.ReplyTo!.MessagePreview = Quote(quoted);
+        }
+
         addedEvent.Id = Guid.NewGuid();
         addedEvent.Sequence = state.NextSequence;
         addedEvent.CreatedAtUtc = DateTime.UtcNow;
@@ -462,6 +527,15 @@ public class JellyChatEventStore
         SignalChange();
         return Snapshot(addedEvent);
     }
+
+    private static JellyChatEvent? FindMessage(GroupRoomState state, Guid messageId)
+    {
+        return state.Events.Find(roomEvent => roomEvent.Id == messageId && !roomEvent.Deleted && string.Equals(roomEvent.Type, "chat.message", StringComparison.Ordinal));
+    }
+
+    private static bool IsReplyTo(JellyChatEvent roomEvent, Guid messageId) => Guid.TryParse(roomEvent.ReplyTo?.EventId, out Guid quoted) && quoted == messageId;
+
+    private static string Quote(JellyChatEvent message) => message.Deleted ? DeletedQuote : JellyChatEventValidator.CreatePreview(message.Text ?? string.Empty);
 
     private static bool IsFloatingReaction(JellyChatEvent roomEvent) => string.Equals(roomEvent.Type, "reaction.emoji", StringComparison.Ordinal);
 
@@ -709,6 +783,8 @@ public class JellyChatEventStore
             ReplyTo = SnapshotReplyTarget(source.ReplyTo),
             Emoji = source.Emoji,
             Reactions = source.Reactions,
+            Edited = source.Edited,
+            Deleted = source.Deleted,
             PlaybackAction = source.PlaybackAction,
             ToPositionTicks = source.ToPositionTicks,
             PositionSeconds = source.PositionSeconds,

@@ -124,6 +124,12 @@ export const api = {
   async react(eventId: string, emoji: string, active: boolean): Promise<RoomEvent> {
     return normalizeEvent(await request(`/JellyChat/Events/${encodeURIComponent(eventId)}/Reaction`, { method: "PUT", body: { emoji, active } }));
   },
+  async edit(eventId: string, text: string): Promise<RoomEvent> {
+    return normalizeEvent(await request(`/JellyChat/Events/${encodeURIComponent(eventId)}`, { method: "PUT", body: { text } }));
+  },
+  async remove(eventId: string): Promise<RoomEvent> {
+    return normalizeEvent(await request(`/JellyChat/Events/${encodeURIComponent(eventId)}`, { method: "DELETE" }));
+  },
   async config(): Promise<ServerConfig> {
     return normalizeServerConfig(await request("/JellyChat/Config"));
   },

@@ -5,15 +5,15 @@ import type { RoomEvent, RoomInfo, SyncResponse } from "../core/types";
 const room: RoomInfo = { inGroup: true, groupId: "g1", groupName: "Night", sessionId: "s", people: [{ id: "me", name: "maya", owner: true, waiting: false, picture: "" }, { id: "bob", name: "Bob", owner: false, waiting: false, picture: "" }], passwordProtected: false, authorized: true, isOwner: true };
 
 function event(partial: Partial<RoomEvent>): RoomEvent {
-  return { id: "e" + (partial.sequence ?? 1), sequence: 1, type: "chat.message", userId: "bob", userName: "Bob", createdAt: new Date().toISOString(), text: "hi", replyTo: null, emoji: "", reactions: [], playbackAction: "", toTicks: null, positionSeconds: null, itemName: "", clientEventId: "", isTyping: null, ...partial };
+  return { id: "e" + (partial.sequence ?? 1), sequence: 1, type: "chat.message", userId: "bob", userName: "Bob", createdAt: new Date().toISOString(), text: "hi", replyTo: null, emoji: "", reactions: [], edited: false, deleted: false, playbackAction: "", toTicks: null, positionSeconds: null, itemName: "", clientEventId: "", isTyping: null, ...partial };
 }
 
 function sync(events: RoomEvent[], groupRoom = room): SyncResponse {
   return { room: groupRoom, roomVersion: "v", events };
 }
 
-function store(send = vi.fn(), react = vi.fn()) {
-  return new RoomStore({ send, react, selfUserId: () => "me", makeId: (() => { let n = 0; return () => "c" + ++n; })() });
+function store(send = vi.fn(), react = vi.fn(), change = { edit: vi.fn(), remove: vi.fn() }) {
+  return new RoomStore({ send, react, ...change, selfUserId: () => "me", makeId: (() => { let n = 0; return () => "c" + ++n; })() });
 }
 
 function say(s: RoomStore, text: string) {
@@ -141,12 +141,66 @@ describe("RoomStore", () => {
     expect(s.getState().items).toMatchObject([{ kind: "group", userName: "maya", messages: [{ status: "sending" }] }]);
   });
 
+  const texts = (s: RoomStore) => s.getState().items.flatMap((item) => (item.kind === "group" ? item.messages : [])).map((message) => message.text);
+
+  it("edits a message and gives the unsent draft back", async () => {
+    const edit = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue(event({ sequence: 3, id: "e1", type: "message.update", userId: "me", text: "fixed", edited: true }));
+    const s = store(vi.fn(), vi.fn(), { edit, remove: vi.fn() });
+    s.applySync(sync([event({ sequence: 1, userId: "me", text: "typo" })]));
+    s.setDraft("half written");
+    s.editLast();
+    expect(s.getState().draft).toBe("typo");
+    s.setDraft("fixed");
+    await s.sendDraft();
+    expect(s.getState().editing?.status).toBe("failed");
+    expect(s.getState().draft).toBe("fixed");
+    await s.sendDraft();
+    expect(texts(s)).toEqual(["fixed"]);
+    expect(s.getState()).toMatchObject({ editing: null, draft: "half written" });
+  });
+
+  it("hides a deleted message for everyone and brings it back when the server refuses", async () => {
+    const remove = vi.fn().mockRejectedValueOnce(new Error("no")).mockResolvedValue(event({ sequence: 4, id: "e1", type: "message.update", text: "", deleted: true }));
+    const s = store(vi.fn(), vi.fn(), { edit: vi.fn(), remove });
+    s.applySync(sync([event({ sequence: 1, text: "one" }), event({ sequence: 2, text: "two" })]));
+    const refused = s.removeMessage("e1");
+    expect(texts(s)).toEqual(["two"]);
+    await refused;
+    expect(texts(s)).toEqual(["one", "two"]);
+    await s.removeMessage("e1");
+    expect(texts(s)).toEqual(["two"]);
+  });
+
+  it("stops a reply to a message that someone deletes", () => {
+    const s = store();
+    const signals: string[] = [];
+    s.onSignal((signal) => signals.push(signal.kind));
+    s.applySync(sync([event({ sequence: 1 })]));
+    const item = s.getState().items[0];
+    s.setReply(item.kind === "group" ? item.messages[0] : null);
+    s.applySync(sync([event({ sequence: 2, id: "e1", type: "message.update", text: "", deleted: true })]));
+    expect(s.getState()).toMatchObject({ reply: null, items: [] });
+    expect(signals).toEqual(["deleted"]);
+  });
+
   it("ignores stale reactions in the backlog", () => {
     const s = store();
     const seen: string[] = [];
     s.onSignal((signal) => seen.push(signal.kind));
     s.applySync(sync([event({ sequence: 1, type: "reaction.emoji", emoji: "🔥", createdAt: new Date(Date.now() - 60000).toISOString() })]));
     expect(seen).toEqual([]);
+  });
+
+  it("keeps a message deleted when the room owner was faster", async () => {
+    let refuse: (error: Error) => void = () => undefined;
+    const remove = vi.fn(() => new Promise<RoomEvent>((_, reject) => { refuse = reject; }));
+    const s = store(vi.fn(), vi.fn(), { edit: vi.fn(), remove });
+    s.applySync(sync([event({ sequence: 1 })]));
+    const mine = s.removeMessage("e1");
+    s.applySync(sync([event({ sequence: 2, id: "e1", type: "message.update", text: "", deleted: true })]));
+    refuse(new Error("gone"));
+    await mine;
+    expect(s.getState().items).toHaveLength(0);
   });
 
   it("clears history when the group changes", () => {
@@ -236,7 +290,7 @@ describe("RoomStore", () => {
     const s = store();
     s.applySync(sync([]));
     s.setDraft("half written");
-    s.setReply({ key: "k", id: "e1", userId: "bob", userName: "Bob", text: "hi", createdAt: "", replyTo: null, mine: false, reactions: [], status: "sent" });
+    s.setReply({ key: "k", id: "e1", userId: "bob", userName: "Bob", text: "hi", createdAt: "", replyTo: null, mine: false, edited: false, reactions: [], status: "sent" });
     s.applySync(sync([], { ...room, groupId: "g2" }));
     expect(s.getState()).toMatchObject({ draft: "half written", reply: null });
     s.reset();

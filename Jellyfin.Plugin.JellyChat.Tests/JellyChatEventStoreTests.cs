@@ -662,6 +662,54 @@ public sealed class JellyChatEventStoreTests
         Assert.NotEqual(JellyChatSyncController.ComputeVersion(info), JellyChatSyncController.ComputeVersion(Info(false)));
     }
 
+    [Fact]
+    public void PeopleEditTheirOwnMessagesAndTheOwnerCanDeleteAny()
+    {
+        var store = new JellyChatEventStore();
+        var room = CreateRoom(("owner", OwnerUserId), ("second", SecondUserId), ("third", ThirdUserId));
+        Assert.True(store.TryAddOrGet(room, CreateEvent(room.GroupId, "second", SecondUserId, "chat.message"), out var message));
+
+        Assert.False(store.TryChangeMessage(room, "third", ThirdUserId, message.Id, "mine now", out _));
+        Assert.False(store.TryChangeMessage(room, "owner", OwnerUserId, message.Id, "mine now", out _));
+        Assert.False(store.TryChangeMessage(room, "third", ThirdUserId, message.Id, null, out _));
+        Assert.True(store.TryChangeMessage(room, "second", SecondUserId, message.Id, "fixed", out var edited));
+        Assert.Equal(("fixed", true, message.Id), (edited!.Text, edited.Edited, edited.Id));
+
+        Assert.True(store.TryChangeMessage(room, "owner", OwnerUserId, message.Id, null, out var deleted));
+        Assert.Equal((null, true), (deleted!.Text, deleted.Deleted));
+        Assert.True(store.TryChangeMessage(room, "second", SecondUserId, message.Id, "back", out var gone));
+        Assert.Null(gone);
+        Assert.True(store.TrySetReaction(room, "second", new JellyChatReactionUser(SecondUserId, "Second"), message.Id, "🔥", true, out gone));
+        Assert.Null(gone);
+    }
+
+    [Fact]
+    public void DeletedTextIsGoneFromRepliesToo()
+    {
+        var store = new JellyChatEventStore();
+        var room = CreateRoom(("owner", OwnerUserId), ("second", SecondUserId));
+        Assert.True(store.TryAddOrGet(room, CreateEvent(room.GroupId, "owner", OwnerUserId, "chat.message"), out var message));
+        JellyChatEvent Reply()
+        {
+            var reply = CreateEvent(room.GroupId, "second", SecondUserId, "chat.message");
+            reply.ReplyTo = new JellyChatReplyTarget { EventId = message.Id.ToString("N"), MessagePreview = "secret" };
+            return reply;
+        }
+
+        Assert.True(store.TryAddOrGet(room, Reply(), out var first));
+        Assert.Equal("hello", first.ReplyTo!.MessagePreview);
+        Assert.True(store.TryChangeMessage(room, "owner", OwnerUserId, message.Id, "hello again", out _));
+        Assert.True(store.TryGetRecent(room, "second", SecondUserId, null, 200, out var events));
+        Assert.Equal("hello again", events.Single(stored => stored.Id == first.Id && stored.Type == "chat.message").ReplyTo!.MessagePreview);
+
+        Assert.True(store.TryChangeMessage(room, "owner", OwnerUserId, message.Id, null, out _));
+        Assert.True(store.TryAddOrGet(room, Reply(), out _));
+        Assert.True(store.TryGetRecent(room, "second", SecondUserId, null, 200, out events));
+
+        Assert.All(events.Where(stored => stored.ReplyTo is not null), stored => Assert.Equal("Deleted message", stored.ReplyTo!.MessagePreview));
+        Assert.DoesNotContain(events, stored => stored.Id == message.Id && stored.Text is not null);
+    }
+
     private static JellyChatSyncPlayRoomSnapshot CreateRoom(params (string SessionId, Guid UserId)[] participants)
     {
         return CreateRoom(Guid.NewGuid(), participants);

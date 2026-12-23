@@ -152,6 +152,57 @@ public class JellyChatEventsController : ControllerBase
         return message is null ? NotFound("The message is gone.") : Ok(message);
     }
 
+    /// <summary>
+    /// Changes the text of the caller's own message.
+    /// </summary>
+    /// <param name="eventId">The message.</param>
+    /// <param name="request">The new text.</param>
+    /// <returns>The changed message.</returns>
+    [HttpPut("Events/{eventId:guid}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public ActionResult<JellyChatEvent> EditMessage(Guid eventId, [FromBody, Required] JellyChatEditRequest request)
+    {
+        return JellyChatEventValidator.TryNormalizeText(request?.Text, out string text)
+            ? ChangeMessage(eventId, request!.SenderSessionId, text)
+            : BadRequest("Text is required and must be 2000 characters or fewer.");
+    }
+
+    /// <summary>
+    /// Deletes a message. People can delete their own, and the room owner can delete any.
+    /// </summary>
+    /// <param name="eventId">The message.</param>
+    /// <param name="senderSessionId">Current client session identifier.</param>
+    /// <returns>The deleted message without its text.</returns>
+    [HttpDelete("Events/{eventId:guid}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public ActionResult<JellyChatEvent> DeleteMessage(Guid eventId, [FromQuery] string? senderSessionId)
+    {
+        return ChangeMessage(eventId, senderSessionId, null);
+    }
+
+    private ActionResult<JellyChatEvent> ChangeMessage(Guid eventId, string? senderSessionId, string? text)
+    {
+        if (!_callerResolver.TryResolve(User, Request.Headers, senderSessionId, out var caller, out int status, out string error))
+        {
+            return StatusCode(status, error);
+        }
+
+        if (caller.Room is null || !_eventStore.TryChangeMessage(caller.Room, caller.Session.Id, caller.UserId, eventId, text, out var message))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, "This message is not yours to change.");
+        }
+
+        return message is null ? NotFound("The message is gone.") : Ok(message);
+    }
+
     private static bool MatchesRoom(string? requestedGroupId, Guid activeGroupId)
     {
         return string.IsNullOrWhiteSpace(requestedGroupId)

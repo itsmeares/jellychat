@@ -13,7 +13,7 @@ const maxLength = 500;
 
 export function Composer({ autoFocus }: Props) {
   const { room, prefs } = useServices();
-  const { draft, reply, reacting } = useStore(room);
+  const { draft, reply, reacting, editing } = useStore(room);
   const user = useStore(prefs).user;
   const [picker, setPicker] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -25,8 +25,8 @@ export function Composer({ autoFocus }: Props) {
   }, [autoFocus]);
 
   useEffect(() => {
-    if (reply) input.current?.focus();
-  }, [reply]);
+    if (reply || editing) input.current?.focus();
+  }, [reply, editing?.message.id]);
 
   const submit = () => {
     if (!draft.trim()) return;
@@ -56,10 +56,11 @@ export function Composer({ autoFocus }: Props) {
   const react = (emoji: string) => void room.sendReaction(emoji);
 
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key !== "Escape" || event.nativeEvent.isComposing || !(picker || reacting || reply)) return;
+    if (event.key !== "Escape" || event.nativeEvent.isComposing || !(picker || reacting || reply || editing)) return;
     event.stopPropagation();
     if (reacting) room.setReacting(null);
     else if (picker) setPicker(false);
+    else if (editing) room.setEditing(null);
     else room.setReply(null);
     input.current?.focus();
   };
@@ -81,6 +82,12 @@ export function Composer({ autoFocus }: Props) {
         <div className="jc-chip">
           <span>Reacting to <b>{reacting.userName}</b>: {reacting.text}</span>
           <button className="jc-ib" type="button" aria-label="Cancel reaction" onClick={() => room.setReacting(null)}><Icon name="x" /></button>
+        </div>
+      )}
+      {editing && (
+        <div className="jc-chip">
+          <span role="status">{editing.status === "failed" ? "Could not save. Try again." : <>Editing: {editing.message.text}</>}</span>
+          <button className="jc-ib" type="button" aria-label="Cancel edit" onClick={() => room.setEditing(null)}><Icon name="x" /></button>
         </div>
       )}
       {(picker || reacting) && (
@@ -106,6 +113,7 @@ export function Composer({ autoFocus }: Props) {
             onChange={(event) => { room.setDraft(event.target.value); if (event.target.value) room.notifyTyping(); }}
             onBlur={() => room.stopTyping()}
             onKeyDown={(event) => {
+              if (event.key === "ArrowUp" && !draft) { event.preventDefault(); room.editLast(); }
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(); }
             }}
           />
@@ -117,7 +125,7 @@ export function Composer({ autoFocus }: Props) {
             </div>
           )}
         </div>
-        <button className="jc-go" type="button" hidden={!draft.trim()} aria-label="Send" aria-disabled={!draft.trim()} onClick={submit}><Icon name="send" /></button>
+        <button className="jc-go" type="button" hidden={!draft.trim()} aria-label={editing ? "Save" : "Send"} aria-disabled={!draft.trim()} onClick={submit}><Icon name={editing ? "check" : "send"} /></button>
       </div>
     </div>
   );
