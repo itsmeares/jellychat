@@ -22,11 +22,13 @@ type RoomState = {
   /** The message whose text is in the draft. The draft from before comes back afterwards. */
   editing: { message: ChatMessage; draftBefore: string; status: "open" | "saving" | "failed" } | null;
   offline: boolean;
+  /** Messages from others since this person last looked at chat. */
+  unread: number;
   /** Profile picture tags by user id. People who left keep theirs, because their messages stay. */
   pictures: Record<string, string>;
 };
 
-const emptyState: RoomState = { room: null, ready: false, items: [], typing: [], lastSequence: 0, roomVersion: "", draft: "", reply: null, reacting: null, editing: null, offline: false, pictures: {} };
+const emptyState: RoomState = { room: null, ready: false, items: [], typing: [], lastSequence: 0, roomVersion: "", draft: "", reply: null, reacting: null, editing: null, offline: false, unread: 0, pictures: {} };
 
 export type RoomDeps = {
   send: (event: EventRequest) => Promise<RoomEvent>;
@@ -74,6 +76,10 @@ export class RoomStore {
   private iAmTyping = false;
   private groupId = "";
   private firstSync = true;
+  private looking = false;
+  private unreadFrom = Infinity;
+  /** The first unread message. The "New messages" line stays above it while they read. */
+  private newFrom = "";
   private resending = false;
   private resendAgain = false;
   private readonly now: () => number;
@@ -106,6 +112,8 @@ export class RoomStore {
       this.revisions.clear();
       this.typingUntil.clear();
       this.firstSync = true;
+      this.unreadFrom = Infinity;
+      this.newFrom = "";
       this.state = { ...this.state, lastSequence: 0, reply: null, reacting: null, editing: null, draft: this.state.editing?.draftBefore ?? this.state.draft };
     }
 
@@ -148,6 +156,10 @@ export class RoomStore {
       if (!backlog) {
         if (event.type === "chat.message") {
           signals.push({ kind: "message", event, mine });
+          if (!mine && !this.looking && this.unreadFrom === Infinity) {
+            this.unreadFrom = event.sequence;
+            this.newFrom = key;
+          }
         } else if (event.type.startsWith("playback.")) {
           signals.push({ kind: "playback", event, mine });
         }
@@ -173,9 +185,21 @@ export class RoomStore {
     this.typingUntil.clear();
     this.groupId = "";
     this.firstSync = true;
+    this.unreadFrom = Infinity;
     this.iAmTyping = false;
     this.state = emptyState;
     this.emit();
+  }
+
+  /** Whether chat is open in a tab that is on screen. */
+  setLooking(looking: boolean): void {
+    if (looking === this.looking) {
+      return;
+    }
+    this.looking = looking;
+    if (looking) this.unreadFrom = Infinity;
+    else this.newFrom = "";
+    this.rebuild();
   }
 
   setRoom(room: RoomInfo): void {
@@ -295,6 +319,7 @@ export class RoomStore {
     };
     this.pending.push(message);
     this.state = { ...this.state, draft: "", reply: null };
+    this.newFrom = "";
     this.stopTyping();
     this.rebuild();
     await this.deliver(message, clientEventId);
@@ -451,7 +476,8 @@ export class RoomStore {
     const push = (message: ChatMessage) => {
       const last = group ? group.messages[group.messages.length - 1] : null;
       const gap = last ? Date.parse(message.createdAt) - Date.parse(last.createdAt) : 0;
-      if (!group || group.userId !== message.userId || gap > groupWindowMs || group.mine !== message.mine) {
+      if (!group || group.userId !== message.userId || gap > groupWindowMs || group.mine !== message.mine || message.key === this.newFrom) {
+        if (message.key === this.newFrom) items.push({ kind: "new", key: "new" });
         group = { kind: "group", key: "group:" + message.key, userId: message.userId, userName: message.userName, mine: message.mine, createdAt: message.createdAt, messages: [] };
         items.push(group);
       }
@@ -491,7 +517,9 @@ export class RoomStore {
     });
     this.pending.forEach(push);
 
-    this.state = { ...this.state, items, typing: Array.from(this.typingUntil.values(), (entry) => entry.name) };
+    const unread = this.events.filter((event) => event.type === "chat.message" && !event.deleted && event.sequence >= this.unreadFrom && !this.isMine(event.userId)).length;
+    if (!unread) this.unreadFrom = Infinity;
+    this.state = { ...this.state, items, unread, typing: Array.from(this.typingUntil.values(), (entry) => entry.name) };
     this.emit();
   }
 

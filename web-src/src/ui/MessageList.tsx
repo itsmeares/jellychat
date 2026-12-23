@@ -89,7 +89,7 @@ export const MessageList = memo(function MessageList({ items, people, typing, of
   const [highlight, setHighlight] = useState("");
   const lastCount = useRef(0);
 
-  const messageCount = items.reduce((total, item) => total + (item.kind === "group" ? item.messages.length : 1), 0);
+  const messageCount = items.reduce((total, item) => total + (item.kind === "group" ? item.messages.length : item.kind === "new" ? 0 : 1), 0);
 
   useLayoutEffect(() => {
     const log = logRef.current;
@@ -149,7 +149,9 @@ export const MessageList = memo(function MessageList({ items, people, typing, of
       <div className="jc-log" ref={logRef} onScroll={onScroll} role="log" aria-live="polite" aria-label="Chat messages">
         {items.length === 0 && <div className="jc-empty">No messages yet. Say hi to the room.</div>}
         {items.map((item) =>
-          item.kind === "playback" ? (
+          item.kind === "new" ? (
+            <div className="jc-new" role="separator" key={item.key}>New messages</div>
+          ) : item.kind === "playback" ? (
             <div className="jc-sys" key={item.key}>
               <Icon name={playbackIcon[item.notice.action]} />
               <span>

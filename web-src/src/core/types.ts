@@ -21,6 +21,7 @@ export type UserPrefs = {
   layout: Layout | null;
   autoHide: boolean | null;
   shortcut: boolean;
+  sound: boolean;
   quick: string[];
   favorites: string[];
   recent: string[];
@@ -123,4 +124,6 @@ export type PlaybackNotice = {
 
 export type TimelineItem =
   | { kind: "group"; key: string; userId: string; userName: string; mine: boolean; createdAt: string; messages: ChatMessage[] }
-  | { kind: "playback"; key: string; notice: PlaybackNotice };
+  | { kind: "playback"; key: string; notice: PlaybackNotice }
+  /** The line above the first unread message. */
+  | { kind: "new"; key: string };

@@ -243,6 +243,36 @@ it("makes a movie time a button that moves the room, but only for a time inside 
   vi.useRealTimers();
 });
 
+it("shows the number of missed messages in the tab title, also when Jellyfin changes it", async () => {
+  document.title = "(500) Days of Summer";
+  hear("seen", 1);
+  expect(document.title).toBe("(500) Days of Summer");
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  flushSync(() => document.dispatchEvent(new Event("visibilitychange")));
+  hear("one", 2);
+  hear("two", 3);
+  expect(document.title).toBe("(2) (500) Days of Summer");
+  document.title = "Sintel";
+  await vi.waitFor(() => expect(document.title).toBe("(2) Sintel"));
+  hidden.mockReturnValue(false);
+  flushSync(() => document.dispatchEvent(new Event("visibilitychange")));
+  expect(document.title).toBe("Sintel");
+  expect(find(".jc-new")?.nextElementSibling?.textContent).toContain("one");
+});
+
+it("plays a sound only after someone turned it on", () => {
+  const start = vi.fn();
+  const node = () => ({ frequency: {}, gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (next: unknown) => next, start, stop() {} });
+  const audio = vi.fn(() => ({ currentTime: 0, resume: () => ({ then: (run: () => void) => { run(); return Promise.resolve(); } }), createOscillator: node, createGain: node }));
+  vi.stubGlobal("AudioContext", audio);
+  hear("quiet", 1);
+  expect(start).not.toHaveBeenCalled();
+  flushSync(() => prefs.updateUser({ sound: true }));
+  hear("loud", 2);
+  hear("too soon for a second one", 3);
+  expect(start).toHaveBeenCalledTimes(2);
+});
+
 it("takes a deleted message off the movie", () => {
   flushSync(() => prefs.updateUser({ layout: "floating" }));
   flushSync(() => field() && press(field(), "Escape"));

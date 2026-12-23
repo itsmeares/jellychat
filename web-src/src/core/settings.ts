@@ -6,7 +6,7 @@ const widthDefault = 380;
 export const quickDefault = ["👍", "❤️", "😂", "😮", "🎉", "🔥"];
 
 export function defaultUserPrefs(): UserPrefs {
-  return { theme: "server", layout: null, autoHide: null, shortcut: true, quick: [...quickDefault], favorites: [], recent: [] };
+  return { theme: "server", layout: null, autoHide: null, shortcut: true, sound: false, quick: [...quickDefault], favorites: [], recent: [] };
 }
 
 export function defaultDevicePrefs(): DevicePrefs {
@@ -56,6 +56,7 @@ export function parseUserPrefs(raw: unknown): UserPrefs {
     layout: pick(source.layout, ["docked", "floating"] as const),
     autoHide: typeof source.autoHide === "boolean" ? source.autoHide : null,
     shortcut: source.shortcut !== false,
+    sound: source.sound === true,
     quick: quick.length ? quick : base.quick,
     favorites: emojiList(source.favorites, 40),
     recent: emojiList(source.recent, 24)
