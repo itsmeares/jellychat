@@ -19,9 +19,11 @@ type RoomState = {
   /** The message the emoji picker is open for. */
   reacting: ChatMessage | null;
   offline: boolean;
+  /** Profile picture tags by user id. People who left keep theirs, because their messages stay. */
+  pictures: Record<string, string>;
 };
 
-const emptyState: RoomState = { room: null, ready: false, items: [], typing: [], lastSequence: 0, roomVersion: "", draft: "", reply: null, reacting: null, offline: false };
+const emptyState: RoomState = { room: null, ready: false, items: [], typing: [], lastSequence: 0, roomVersion: "", draft: "", reply: null, reacting: null, offline: false, pictures: {} };
 
 export type RoomDeps = {
   send: (event: EventRequest) => Promise<RoomEvent>;
@@ -150,7 +152,9 @@ export class RoomStore {
     if (this.events.length > maxTimelineEvents) {
       this.events = this.events.slice(-maxTimelineEvents);
     }
-    this.state = { ...this.state, room, ready: true, lastSequence, roomVersion: response.roomVersion };
+    const pictures = { ...this.state.pictures };
+    room.people.forEach((person) => { if (person.picture) pictures[person.id] = person.picture; });
+    this.state = { ...this.state, room, pictures, ready: true, lastSequence, roomVersion: response.roomVersion };
     this.rebuild();
     signals.forEach((signal) => this.signalListeners.forEach((listener) => listener(signal)));
   }
@@ -214,7 +218,7 @@ export class RoomStore {
       key: "client:" + clientEventId,
       id: "",
       userId: this.deps.selfUserId(),
-      userName: "You",
+      userName: this.state.room?.people.find((person) => this.isMine(person.id))?.name || "You",
       text: trimmed,
       createdAt: new Date(this.now()).toISOString(),
       replyTo: reply,

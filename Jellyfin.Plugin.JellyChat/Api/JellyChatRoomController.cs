@@ -156,6 +156,16 @@ public class JellyChatRoomController : ControllerBase
                 .Where(static userName => !string.IsNullOrWhiteSpace(userName))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList() ?? [],
+            People = room?.Participants
+                .GroupBy(static participant => participant.UserId)
+                .Select(sessions => new JellyChatPerson
+                {
+                    UserId = sessions.Key,
+                    UserName = sessions.First().UserName,
+                    IsOwner = sessions.Key == access?.OwnerUserId,
+                    Waiting = sessions.Any(static session => session.Waiting)
+                })
+                .ToList() ?? [],
             ExactMembership = true,
             MembershipSource = room is null ? "current-session-not-in-syncplay" : "current-session-syncplay-map",
             PasswordProtected = access?.PasswordProtected ?? false,

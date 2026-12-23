@@ -41,6 +41,11 @@ export function currentUserId(): string {
   return normalizeId(jellyfinClient()?.getCurrentUserId?.() || "");
 }
 
+export function pictureUrl(userId: string, tag: string): string {
+  const query = new URLSearchParams({ userId, tag });
+  return (jellyfinClient()?.serverAddress() || "").replace(/\/+$/, "") + "/UserImage?" + query;
+}
+
 function authorizationHeader(client: JellyfinApiClient): string {
   const part = (key: string, value: string | undefined) => key + '="' + (value ?? "").replace(/"/g, "") + '"';
   return "MediaBrowser " + [

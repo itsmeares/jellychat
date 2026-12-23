@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { RoomStore } from "../core/room";
 import type { RoomEvent, RoomInfo, SyncResponse } from "../core/types";
 
-const room: RoomInfo = { inGroup: true, groupId: "g1", groupName: "Night", sessionId: "s", participants: ["a", "b"], passwordProtected: false, authorized: true, isOwner: true };
+const room: RoomInfo = { inGroup: true, groupId: "g1", groupName: "Night", sessionId: "s", people: [{ id: "me", name: "maya", owner: true, waiting: false, picture: "" }, { id: "bob", name: "Bob", owner: false, waiting: false, picture: "" }], passwordProtected: false, authorized: true, isOwner: true };
 
 function event(partial: Partial<RoomEvent>): RoomEvent {
   return { id: "e" + (partial.sequence ?? 1), sequence: 1, type: "chat.message", userId: "bob", userName: "Bob", createdAt: new Date().toISOString(), text: "hi", replyTo: null, emoji: "", reactions: [], playbackAction: "", toTicks: null, positionSeconds: null, itemName: "", clientEventId: "", isTyping: null, ...partial };
@@ -131,6 +131,14 @@ describe("RoomStore", () => {
     answers[0](event({ sequence: 4, id: "e1", type: "message.update", reactions: heart("me") }));
     await done;
     expect(reactionsOf(s)[0][0].names).toEqual(["You", "bob"]);
+  });
+
+  it("shows my real name on a message that is still being sent", () => {
+    const s = store(vi.fn(() => new Promise(() => undefined)));
+    s.applySync(sync([]));
+    s.setDraft("on my way");
+    void s.sendDraft();
+    expect(s.getState().items).toMatchObject([{ kind: "group", userName: "maya", messages: [{ status: "sending" }] }]);
   });
 
   it("ignores stale reactions in the backlog", () => {

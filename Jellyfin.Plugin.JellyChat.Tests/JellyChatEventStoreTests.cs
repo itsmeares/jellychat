@@ -1,5 +1,6 @@
 using Jellyfin.Plugin.JellyChat.Api;
 using Jellyfin.Plugin.JellyChat.Infrastructure;
+using MediaBrowser.Controller.Session;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -638,6 +639,27 @@ public sealed class JellyChatEventStoreTests
     public void OnlyEmojiCanGoOnAMessage(string? value, bool expected)
     {
         Assert.Equal(expected, JellyChatEventValidator.TryNormalizeReaction(value, out _));
+    }
+
+    [Fact]
+    public void RoomListsEachPersonOnceWithTheOwnerAndWhoIsLoading()
+    {
+        var store = new JellyChatEventStore();
+        JellyChatSyncPlayRoomSnapshot Room(bool waiting) => new(
+            SecondUserId,
+            "Test room",
+            [
+                new JellyChatSyncPlayParticipant("tv", OwnerUserId, "Owner", "tv"),
+                new JellyChatSyncPlayParticipant("phone", OwnerUserId, "Owner", "phone") { Waiting = waiting },
+                new JellyChatSyncPlayParticipant("second", SecondUserId, "Second", "second")
+            ]);
+        JellyChatRoomInfo Info(bool waiting) => JellyChatRoomController.CreateRoomInfo(
+            new JellyChatCaller(SecondUserId, new SessionInfo(null!, null!) { Id = "second" }, Room(waiting)), store);
+
+        var info = Info(true);
+
+        Assert.Equal([(OwnerUserId, true, true), (SecondUserId, false, false)], info.People.Select(person => (person.UserId, person.IsOwner, person.Waiting)));
+        Assert.NotEqual(JellyChatSyncController.ComputeVersion(info), JellyChatSyncController.ComputeVersion(Info(false)));
     }
 
     private static JellyChatSyncPlayRoomSnapshot CreateRoom(params (string SessionId, Guid UserId)[] participants)

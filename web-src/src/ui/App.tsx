@@ -6,6 +6,7 @@ import { Avatar } from "./Avatar";
 import { Dock } from "./Dock";
 import { Floating } from "./Floating";
 import { ReactionOverlay } from "./ReactionOverlay";
+import { useWaiting } from "./People";
 import { EdgeTab, HeaderButton, useHeaderSlot } from "./Triggers";
 import { useServices } from "./context";
 import { useStore } from "./hooks";
@@ -16,7 +17,7 @@ const toastMs = 5000;
 const idleHideMs = 7000;
 
 type Mode = "quiet" | "toast" | "open";
-type Latest = { name: string; text: string };
+type Latest = { id: string; name: string; text: string };
 
 export function App() {
   const { room, prefs } = useServices();
@@ -56,7 +57,7 @@ export function App() {
     if (signal.kind !== "message" || signal.mine || modeRef.current === "open") return;
     setUnread((count) => count + 1);
     if (floating) return;
-    setLatest({ name: signal.event.userName || "Someone", text: signal.event.text });
+    setLatest({ id: signal.event.userId, name: signal.event.userName || "Someone", text: signal.event.text });
     setMode("toast");
   }), [room, floating]);
 
@@ -90,6 +91,7 @@ export function App() {
   }, [inGroup, resolved.shortcut, toggle]);
 
   const header = useHeaderSlot(true);
+  const waiting = useWaiting(roomState.room?.people || []);
   usePhoneSplit(inGroup && open && player.onVideo);
 
   if (!inGroup) return <HeaderButton {...header} unread={0} open={false} idle onClick={() => syncPlayButton()?.click()} />;
@@ -107,6 +109,7 @@ export function App() {
   const tree = (
     <div className="jc" onWheel={(event) => event.stopPropagation()} onKeyDown={onKeyDown} onKeyUp={guardKeys} data-theme={resolved.theme} data-style={resolved.messageStyle} data-side={resolved.messageSide} data-layout={resolved.layout} data-video={player.onVideo ? "1" : "0"} data-controls={player.controls ? "1" : "0"} data-corners={resolved.theme === "custom" ? resolved.customCorners : undefined} data-glass={resolved.theme === "custom" && resolved.customGlass ? "1" : undefined} style={{ ["--jc-w" as string]: resolved.width + "px" }}>
       <ReactionOverlay />
+      {waiting && !open && player.onVideo && <p className="jc-wait" role="status">{waiting}</p>}
       {floating ? (
         <Floating key={groupId} open={open} side={resolved.side} controls={player.controls} onVideo={player.onVideo} onOpen={openChat} onClose={closeChat} onActivity={() => { lastActivity.current = Date.now(); }} />
       ) : (
@@ -114,7 +117,7 @@ export function App() {
           <Dock open={open} side={resolved.side} width={resolved.width} glass={resolved.theme === "custom" && resolved.customGlass} inset={resolved.messageStyle === "bubbles"} onClose={closeChat} />
           {latest && (
             <button className="jc-toast" data-side={resolved.side} data-on={mode === "toast" ? "1" : "0"} inert={mode !== "toast"} type="button" onClick={openChat}>
-              <Avatar name={latest.name} small />
+              <Avatar id={latest.id} name={latest.name} small />
               <span><b>{latest.name}</b>{latest.text}</span>
             </button>
           )}

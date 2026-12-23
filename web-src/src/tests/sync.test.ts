@@ -3,7 +3,7 @@ import { ApiError } from "../core/api";
 import { SyncLoop, backoffMs } from "../core/sync";
 import type { SyncResponse } from "../core/types";
 
-const response = (inGroup: boolean): SyncResponse => ({ room: { inGroup, groupId: "g", groupName: "", sessionId: "", participants: [], passwordProtected: false, authorized: true, isOwner: false }, events: [], roomVersion: "v" });
+const response = (inGroup: boolean): SyncResponse => ({ room: { inGroup, groupId: "g", groupName: "", sessionId: "", people: [], passwordProtected: false, authorized: true, isOwner: false }, events: [], roomVersion: "v" });
 
 describe("backoffMs", () => {
   it("waits longer for auth errors and grows for other failures", () => {

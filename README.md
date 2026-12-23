@@ -18,6 +18,7 @@ Film: "Sintel", (c) 2010 Blender Foundation, [CC BY 3.0](https://creativecommons
 - Two looks: Jellyfin, which follows the colors of your Jellyfin theme, and Violet, with rounded bubbles. Admins can also make a Custom theme with their own colors, corners and blur.
 - Chat sits beside the movie, or on the movie like subtitles. New messages show for a few seconds while chat is closed.
 - Emoji reactions on messages, with a count and the names of who reacted.
+- See who is here with their Jellyfin pictures, and who the room is waiting for while someone loads.
 - Quick emoji that float over the video, a searchable emoji picker, favorites and recent emoji.
 - Playback rows for play, pause, seek, start and the next item in the queue, with the name of the person who did it, on any app.
 - Optional per-room password owned by the SyncPlay group owner.

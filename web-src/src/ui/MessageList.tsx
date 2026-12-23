@@ -134,7 +134,7 @@ export const MessageList = memo(function MessageList({ items, typing, offline, o
             </div>
           ) : (
             <div className={"jc-g" + (item.mine ? " mine" : "") + (item.mine && mineRight ? " r" : "")} key={item.key} data-mine={item.mine ? "1" : "0"}>
-              {!lines && <Avatar name={item.userName} small />}
+              {!lines && <Avatar id={item.userId} name={item.userName} small />}
               <div className="jc-gb">
                 <div className="jc-gh">
                   <b style={bubbles ? undefined : { color: nameColor(item.userName) }}>{item.mine ? "You" : item.userName}</b>
@@ -165,6 +165,7 @@ export const MessageList = memo(function MessageList({ items, typing, offline, o
                             {reaction.emoji}<span>{reaction.names.length}</span>
                           </button>
                         ))}
+                        {tapped === message.key && <small>{message.reactions.map((reaction) => reaction.emoji + " " + reaction.names.join(", ")).join("  ")}</small>}
                       </div>
                     )}
                     {message.status === "failed" && (

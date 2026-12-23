@@ -96,13 +96,19 @@ export function normalizeEvent(value: unknown): RoomEvent {
 
 export function normalizeRoom(value: unknown): RoomInfo {
   const source = bag(value);
-  const participants = pick(source, "Participants");
+  const people = pick(source, "People");
   return {
     inGroup: bool(pick(source, "InGroup"), false),
     groupId: text(pick(source, "GroupId")),
     groupName: text(pick(source, "GroupName")),
     sessionId: text(pick(source, "SessionId")),
-    participants: Array.isArray(participants) ? participants.map(text).filter(Boolean) : [],
+    people: (Array.isArray(people) ? people : []).map(bag).map((person) => ({
+      id: normalizeId(text(pick(person, "UserId"))),
+      name: text(pick(person, "UserName")) || "Someone",
+      owner: bool(pick(person, "IsOwner"), false),
+      waiting: bool(pick(person, "Waiting"), false),
+      picture: text(pick(person, "PictureTag"))
+    })),
     passwordProtected: bool(pick(source, "PasswordProtected"), false),
     authorized: bool(pick(source, "Authorized"), false),
     isOwner: bool(pick(source, "IsOwner"), false)
