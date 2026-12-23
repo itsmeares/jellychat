@@ -82,6 +82,8 @@ export type RoomEvent = {
   replyTo: ReplyTarget | null;
   emoji: string;
   reactions: EventReaction[];
+  edited: boolean;
+  deleted: boolean;
   playbackAction: PlaybackAction | "";
   toTicks: number | null;
   positionSeconds: number | null;
@@ -105,6 +107,7 @@ export type ChatMessage = {
   createdAt: string;
   replyTo: ReplyTarget | null;
   mine: boolean;
+  edited: boolean;
   reactions: { emoji: string; names: string[]; mine: boolean }[];
   status: "sent" | "sending" | "failed";
 };

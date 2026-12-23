@@ -82,6 +82,14 @@ internal static class JellyChatEventValidator
         }
     }
 
+    internal static string CreatePreview(string text) => Truncate(string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)), MaxReplyPreviewLength);
+
+    internal static bool TryNormalizeText(string? value, out string text)
+    {
+        text = Normalize(value) ?? string.Empty;
+        return text.Length is > 0 and <= MaxTextLength;
+    }
+
     internal static bool TryNormalizeReaction(string? value, out string emoji)
     {
         emoji = Normalize(value) ?? string.Empty;
@@ -128,7 +136,7 @@ internal static class JellyChatEventValidator
             EventId = Truncate(eventId, MaxReplyEventIdLength),
             UserId = Truncate(Normalize(replyTo.UserId) ?? string.Empty, MaxReplyUserIdLength),
             UserName = Truncate(Normalize(replyTo.UserName) ?? "Someone", MaxReplyUserNameLength),
-            MessagePreview = Truncate(string.Join(' ', preview.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)), MaxReplyPreviewLength),
+            MessagePreview = CreatePreview(preview),
             CreatedAt = Truncate(Normalize(replyTo.CreatedAt) ?? string.Empty, MaxReplyCreatedAtLength)
         };
         return true;

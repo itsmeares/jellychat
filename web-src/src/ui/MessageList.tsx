@@ -13,6 +13,9 @@ type Props = {
   onReply: (message: ChatMessage) => void;
   onReact: (message: ChatMessage) => void;
   onToggleReaction: (messageId: string, emoji: string) => void;
+  onEdit: (message: ChatMessage) => void;
+  onDelete: (messageId: string) => void;
+  isOwner: boolean;
   onRetry: (key: string) => void;
 };
 
@@ -59,7 +62,7 @@ function typingLabel(names: string[]): string {
 }
 
 // The draft shares a store with the messages, so memo keeps typing from drawing the whole list again.
-export const MessageList = memo(function MessageList({ items, typing, offline, onReply, onReact, onToggleReaction, onRetry }: Props) {
+export const MessageList = memo(function MessageList({ items, typing, offline, onReply, onReact, onToggleReaction, onEdit, onDelete, isOwner, onRetry }: Props) {
   const { prefs } = useServices();
   const { user, resolved: { messageSide, messageStyle } } = useStore(prefs);
   const quick = user.quick.slice(0, 3);
@@ -67,6 +70,7 @@ export const MessageList = memo(function MessageList({ items, typing, offline, o
   const lines = messageStyle === "lines";
   const mineRight = messageSide === "right" && bubbles;
   const [tapped, setTapped] = useState("");
+  const [deleting, setDeleting] = useState("");
   const logRef = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const [unseen, setUnseen] = useState(0);
@@ -109,6 +113,12 @@ export const MessageList = memo(function MessageList({ items, typing, offline, o
     const timer = setTimeout(() => setHighlight(""), 1600);
     return () => clearTimeout(timer);
   }, [highlight]);
+
+  useEffect(() => {
+    if (!deleting) return;
+    const timer = setTimeout(() => setDeleting(""), 4000);
+    return () => clearTimeout(timer);
+  }, [deleting]);
 
   const jumpTo = (eventId: string) => {
     const target = logRef.current?.querySelector<HTMLElement>(`[data-event-id="${CSS.escape(eventId)}"]`);
@@ -157,6 +167,7 @@ export const MessageList = memo(function MessageList({ items, typing, offline, o
                     <p onClick={() => setTapped(tapped === message.key ? "" : message.key)}>
                       {lines && index === 0 && <b className="jc-who" style={{ color: nameColor(item.userName) }}>{item.mine ? "You" : item.userName}</b>}
                       {message.text}
+                      {message.edited && <small> (edited)</small>}
                     </p>
                     {message.reactions.length > 0 && (
                       <div className="jc-rs">
@@ -187,6 +198,18 @@ export const MessageList = memo(function MessageList({ items, typing, offline, o
                         <button type="button" aria-label="Copy" title="Copy" onClick={() => copyText(message.text)}>
                           <Icon name="copy" />
                         </button>
+                        {message.mine && (
+                          <button type="button" aria-label="Edit" title="Edit" onClick={() => { onEdit(message); setTapped(""); }}>
+                            <Icon name="edit" />
+                          </button>
+                        )}
+                        {(message.mine || isOwner) && (deleting === message.id ? (
+                          <button className="sure" type="button" onClick={() => onDelete(message.id)}>Delete?</button>
+                        ) : (
+                          <button type="button" aria-label="Delete" title="Delete" onClick={() => setDeleting(message.id)}>
+                            <Icon name="trash" />
+                          </button>
+                        ))}
                       </div>
                     )}
                   </div>

@@ -17,6 +17,7 @@ function Lines({ side, controls, onOpen }: { side: Side; controls: boolean; onOp
   const [lines, setLines] = useState<Line[]>([]);
 
   useEffect(() => room.onSignal((signal) => {
+    if (signal.kind === "deleted") setLines((list) => list.filter((item) => item.id !== signal.id));
     if (signal.kind !== "message" || signal.mine) return;
     const line = { id: signal.event.id, name: signal.event.userName || "Someone", text: signal.event.text };
     setLines((list) => [...list.slice(-3), line]);

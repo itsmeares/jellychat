@@ -85,6 +85,8 @@ export function normalizeEvent(value: unknown): RoomEvent {
     replyTo: normalizeReply(pick(source, "ReplyTo")),
     emoji: text(pick(source, "Emoji")),
     reactions: normalizeReactions(pick(source, "Reactions")),
+    edited: bool(pick(source, "Edited"), false),
+    deleted: bool(pick(source, "Deleted"), false),
     playbackAction: oneOf<PlaybackAction | "">(action, ["start", "next", "play", "pause", "seek", ""], ""),
     toTicks: nullableNumber(pick(source, "ToPositionTicks")),
     positionSeconds: nullableNumber(pick(source, "PositionSeconds")),

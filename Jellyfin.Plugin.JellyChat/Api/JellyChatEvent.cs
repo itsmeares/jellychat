@@ -64,6 +64,16 @@ public class JellyChatEvent
     public string? Emoji { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the sender changed the text later.
+    /// </summary>
+    public bool Edited { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the message was deleted. Its text is gone.
+    /// </summary>
+    public bool Deleted { get; set; }
+
+    /// <summary>
     /// Gets or sets the emoji people put on this chat message.
     /// </summary>
     public IReadOnlyList<JellyChatReaction> Reactions { get; set; } = [];

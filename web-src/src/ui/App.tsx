@@ -17,7 +17,7 @@ const toastMs = 5000;
 const idleHideMs = 7000;
 
 type Mode = "quiet" | "toast" | "open";
-type Latest = { id: string; name: string; text: string };
+type Latest = { id: string; userId: string; name: string; text: string };
 
 export function App() {
   const { room, prefs } = useServices();
@@ -54,10 +54,11 @@ export function App() {
   }, [inGroup, groupId]);
 
   useEffect(() => room.onSignal((signal) => {
+    if (signal.kind === "deleted") setLatest((shown) => (shown?.id === signal.id ? null : shown));
     if (signal.kind !== "message" || signal.mine || modeRef.current === "open") return;
     setUnread((count) => count + 1);
     if (floating) return;
-    setLatest({ id: signal.event.userId, name: signal.event.userName || "Someone", text: signal.event.text });
+    setLatest({ id: signal.event.id, userId: signal.event.userId, name: signal.event.userName || "Someone", text: signal.event.text });
     setMode("toast");
   }), [room, floating]);
 
@@ -117,7 +118,7 @@ export function App() {
           <Dock open={open} side={resolved.side} width={resolved.width} glass={resolved.theme === "custom" && resolved.customGlass} inset={resolved.messageStyle === "bubbles"} onClose={closeChat} />
           {latest && (
             <button className="jc-toast" data-side={resolved.side} data-on={mode === "toast" ? "1" : "0"} inert={mode !== "toast"} type="button" onClick={openChat}>
-              <Avatar id={latest.id} name={latest.name} small />
+              <Avatar id={latest.userId} name={latest.name} small />
               <span><b>{latest.name}</b>{latest.text}</span>
             </button>
           )}

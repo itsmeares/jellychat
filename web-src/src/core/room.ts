@@ -4,7 +4,8 @@ import type { ChatMessage, EventReaction, PlaybackNotice, ReplyTarget, RoomEvent
 export type RoomSignal =
   | { kind: "message"; event: RoomEvent; mine: boolean }
   | { kind: "reaction"; event: RoomEvent; mine: boolean }
-  | { kind: "playback"; event: RoomEvent; mine: boolean };
+  | { kind: "playback"; event: RoomEvent; mine: boolean }
+  | { kind: "deleted"; id: string };
 
 type RoomState = {
   room: RoomInfo | null;
@@ -18,16 +19,20 @@ type RoomState = {
   reply: ChatMessage | null;
   /** The message the emoji picker is open for. */
   reacting: ChatMessage | null;
+  /** The message whose text is in the draft. The draft from before comes back afterwards. */
+  editing: { message: ChatMessage; draftBefore: string; status: "open" | "saving" | "failed" } | null;
   offline: boolean;
   /** Profile picture tags by user id. People who left keep theirs, because their messages stay. */
   pictures: Record<string, string>;
 };
 
-const emptyState: RoomState = { room: null, ready: false, items: [], typing: [], lastSequence: 0, roomVersion: "", draft: "", reply: null, reacting: null, offline: false, pictures: {} };
+const emptyState: RoomState = { room: null, ready: false, items: [], typing: [], lastSequence: 0, roomVersion: "", draft: "", reply: null, reacting: null, editing: null, offline: false, pictures: {} };
 
 export type RoomDeps = {
   send: (event: EventRequest) => Promise<RoomEvent>;
   react: (eventId: string, emoji: string, active: boolean) => Promise<RoomEvent>;
+  edit: (eventId: string, text: string) => Promise<RoomEvent>;
+  remove: (eventId: string) => Promise<RoomEvent>;
   selfUserId: () => string;
   now?: () => number;
   makeId?: () => string;
@@ -101,7 +106,7 @@ export class RoomStore {
       this.revisions.clear();
       this.typingUntil.clear();
       this.firstSync = true;
-      this.state = { ...this.state, lastSequence: 0, reply: null, reacting: null };
+      this.state = { ...this.state, lastSequence: 0, reply: null, reacting: null, editing: null, draft: this.state.editing?.draftBefore ?? this.state.draft };
     }
 
     const backlog = this.firstSync;
@@ -121,6 +126,7 @@ export class RoomStore {
       }
       if (event.type === "message.update") {
         this.applyUpdate(event);
+        if (event.deleted) signals.push({ kind: "deleted", id: event.id });
         return;
       }
       const key = this.keyOf(event);
@@ -187,6 +193,57 @@ export class RoomStore {
     this.emit();
   };
 
+  setEditing = (message: ChatMessage | null): void => {
+    const draftBefore = this.state.editing?.draftBefore ?? this.state.draft;
+    this.state = message
+      ? { ...this.state, editing: { message, draftBefore, status: "open" }, draft: message.text, reply: null, reacting: null }
+      : { ...this.state, editing: null, draft: draftBefore };
+    this.emit();
+  };
+
+  /** Start editing my newest message, like the up arrow does in other chat apps. */
+  editLast(): void {
+    const messages = this.state.items.flatMap((item) => (item.kind === "group" && item.mine ? item.messages : []));
+    const last = messages.filter((message) => message.status === "sent").pop();
+    if (last) this.setEditing(last);
+  }
+
+  private async saveEdit(message: ChatMessage, text: string): Promise<void> {
+    if (text === message.text) {
+      this.setEditing(null);
+      return;
+    }
+    const setStatus = (status: "saving" | "failed") => {
+      if (this.state.editing?.message.id !== message.id) return;
+      this.state = { ...this.state, editing: { ...this.state.editing, status } };
+      this.emit();
+    };
+    setStatus("saving");
+    try {
+      this.applyUpdate(await this.deps.edit(message.id, text));
+      if (this.state.editing?.message.id === message.id) this.setEditing(null);
+      this.rebuild();
+    } catch {
+      setStatus("failed");
+    }
+  }
+
+  /** Hide the message at once. It comes back when the server refuses. */
+  removeMessage = async (messageId: string): Promise<void> => {
+    const event = this.events.find((item) => item.id === messageId);
+    if (!event) {
+      return;
+    }
+    event.deleted = true;
+    this.rebuild();
+    try {
+      this.applyUpdate(await this.deps.remove(messageId));
+    } catch {
+      event.deleted = false;
+    }
+    this.rebuild();
+  };
+
   setReacting = (reacting: ChatMessage | null): void => {
     this.state = { ...this.state, reacting };
     this.emit();
@@ -210,6 +267,13 @@ export class RoomStore {
     if (!trimmed) {
       return;
     }
+    if (this.state.editing) {
+      if (this.state.editing.status !== "saving") {
+        this.stopTyping();
+        await this.saveEdit(this.state.editing.message, trimmed);
+      }
+      return;
+    }
     const clientEventId = this.makeId();
     const reply: ReplyTarget | null = replyTo
       ? { eventId: replyTo.id || replyTo.key, userId: replyTo.userId, userName: replyTo.userName, messagePreview: previewOf(replyTo.text), createdAt: replyTo.createdAt }
@@ -223,6 +287,7 @@ export class RoomStore {
       createdAt: new Date(this.now()).toISOString(),
       replyTo: reply,
       mine: true,
+      edited: false,
       reactions: [],
       status: "sending"
     };
@@ -303,7 +368,12 @@ export class RoomStore {
       return;
     }
     this.revisions.set(event.id, update.sequence);
-    event.reactions = update.reactions;
+    Object.assign(event, { text: update.text, replyTo: update.replyTo, reactions: update.reactions, edited: update.edited, deleted: update.deleted });
+    if (update.deleted) {
+      if (this.state.editing?.message.id === event.id) this.setEditing(null);
+      const keep = (message: ChatMessage | null) => (message?.id === event.id ? null : message);
+      this.state = { ...this.state, reply: keep(this.state.reply), reacting: keep(this.state.reacting) };
+    }
   }
 
   async sendReaction(emoji: string): Promise<void> {
@@ -388,6 +458,7 @@ export class RoomStore {
 
     this.events.forEach((event) => {
       if (event.type === "chat.message") {
+        if (event.deleted) return;
         push({
           key: this.keyOf(event),
           id: event.id,
@@ -397,6 +468,7 @@ export class RoomStore {
           createdAt: event.createdAt,
           replyTo: event.replyTo,
           mine: this.isMine(event.userId),
+          edited: event.edited,
           reactions: event.reactions.map((reaction) => this.showReaction(reaction)),
           status: "sent"
         });

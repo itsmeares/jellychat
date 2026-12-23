@@ -14,6 +14,8 @@ import { ServicesContext } from "../ui/context";
 const info: RoomInfo = { inGroup: true, groupId: "g", groupName: "Night", sessionId: "s", people: [{ id: "me", name: "maya", owner: true, waiting: false, picture: "" }, { id: "bob", name: "Bob", owner: false, waiting: false, picture: "" }], passwordProtected: false, authorized: true, isOwner: false };
 let room: RoomStore;
 const react = vi.fn();
+const edit = vi.fn();
+const remove = vi.fn();
 let prefs: PrefsStore;
 let root: Root;
 const reachedJellyfin = vi.fn();
@@ -30,7 +32,7 @@ function type(input: HTMLInputElement, value: string) {
 beforeEach(() => {
   vi.stubGlobal("ApiClient", { serverAddress: () => "", accessToken: () => "t", getCurrentUserId: () => "me" });
   vi.stubGlobal("matchMedia", () => Object.assign(new EventTarget(), { matches: false }));
-  room = new RoomStore({ send: vi.fn().mockResolvedValue({}), react, selfUserId: () => "me" });
+  room = new RoomStore({ send: vi.fn().mockResolvedValue({}), react, edit, remove, selfUserId: () => "me" });
   room.applySync({ room: info, roomVersion: "v", events: [] });
   prefs = new PrefsStore();
   root = createRoot(document.createElement("div"));
@@ -115,7 +117,7 @@ it("closes only the emoji picker on Escape in settings", () => {
 });
 
 function hear(text: string, sequence: number) {
-  const event = { id: "e" + sequence, sequence, type: "chat.message", userId: "bob", userName: "Bob", createdAt: new Date().toISOString(), text, replyTo: null, emoji: "", reactions: [], playbackAction: "" as const, toTicks: null, positionSeconds: null, itemName: "", clientEventId: "", isTyping: null };
+  const event = { id: "e" + sequence, sequence, type: "chat.message", userId: "bob", userName: "Bob", createdAt: new Date().toISOString(), text, replyTo: null, emoji: "", reactions: [], edited: false, deleted: false, playbackAction: "" as const, toTicks: null, positionSeconds: null, itemName: "", clientEventId: "", isTyping: null };
   flushSync(() => room.applySync({ room: info, roomVersion: "v", events: [event] }));
 }
 
@@ -193,4 +195,26 @@ it("lists who is here, with their picture and the room owner", () => {
   expect(rows[1].querySelector("img")?.getAttribute("src")).toBe("/UserImage?userId=bob&tag=77");
   click('[aria-label="Back to chat"]');
   expect(field()).not.toBeNull();
+});
+
+it("asks once before deleting, and only offers it for my messages or to the room owner", () => {
+  hear("not mine", 1);
+  expect(find('.jc-tb [aria-label="Delete"]')).toBeNull();
+  flushSync(() => room.applySync({ room: { ...info, isOwner: true }, roomVersion: "v", events: [] }));
+  expect(find('.jc-tb [aria-label="Edit"]')).toBeNull();
+  click('.jc-tb [aria-label="Delete"]');
+  expect(remove).not.toHaveBeenCalled();
+  click(".jc-tb .sure");
+  expect(remove).toHaveBeenCalledWith("e1");
+  expect(find(".jc-m")).toBeNull();
+});
+
+it("takes a deleted message off the movie", () => {
+  flushSync(() => prefs.updateUser({ layout: "floating" }));
+  flushSync(() => field() && press(field(), "Escape"));
+  hear("spoiler", 1);
+  expect(find(".jc-line")).not.toBeNull();
+  const gone = { ...room["events"][0], sequence: 2, type: "message.update", text: "", deleted: true };
+  flushSync(() => room.applySync({ room: info, roomVersion: "v", events: [gone] }));
+  expect(find(".jc-line")).toBeNull();
 });
