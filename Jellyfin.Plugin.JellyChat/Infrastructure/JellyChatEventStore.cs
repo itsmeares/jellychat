@@ -14,6 +14,7 @@ namespace Jellyfin.Plugin.JellyChat.Infrastructure;
 public class JellyChatEventStore
 {
     private const int MaxEventsPerGroup = 200;
+    private const int MaxPlaybackEventsPerGroup = 50;
     private const int MaxUnlockFailures = 5;
     private const int PasswordSaltLength = 16;
     private const int PasswordHashLength = 32;
@@ -364,6 +365,8 @@ public class JellyChatEventStore
         }
     }
 
+    private static bool IsPlayback(JellyChatEvent roomEvent) => roomEvent.Type.StartsWith("playback.", StringComparison.Ordinal);
+
     private JellyChatEvent StoreLocked(GroupRoomState state, JellyChatEvent roomEvent)
     {
         var addedEvent = Snapshot(roomEvent);
@@ -380,6 +383,12 @@ public class JellyChatEventStore
         else
         {
             state.Events.Add(addedEvent);
+            // Skipping around a movie writes many rows. They must not push the chat out.
+            if (IsPlayback(addedEvent) && state.Events.Count(IsPlayback) > MaxPlaybackEventsPerGroup)
+            {
+                state.Events.RemoveAt(state.Events.FindIndex(IsPlayback));
+            }
+
             if (state.Events.Count > MaxEventsPerGroup)
             {
                 state.Events.RemoveRange(0, state.Events.Count - MaxEventsPerGroup);
