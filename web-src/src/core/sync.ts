@@ -91,8 +91,9 @@ export class SyncLoop {
         );
         this.first = false;
         this.failures = 0;
-        this.deps.onOffline?.(false);
+        // The room first: a message that waited must not go to a room joined in the meantime.
         this.deps.onResponse(response);
+        this.deps.onOffline?.(false);
         if (!response.room.inGroup) {
           await this.sleep(2000, controller.signal);
         }

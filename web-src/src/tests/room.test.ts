@@ -123,6 +123,54 @@ describe("RoomStore", () => {
     vi.useRealTimers();
   });
 
+  it("keeps an unsent message in the room it was written for", async () => {
+    const send = vi.fn().mockRejectedValue(new Error("offline"));
+    const s = store(send);
+    s.applySync(sync([]));
+    s.setDraft("only for this room");
+    await s.sendDraft();
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ text: "only for this room", groupId: "g1" }));
+    s.setOffline(true);
+    send.mockClear();
+    s.applySync(sync([], { ...room, groupId: "g2" }));
+    s.setOffline(false);
+    expect(send).not.toHaveBeenCalled();
+    expect(s.getState().items).toEqual([]);
+  });
+
+  it("keeps the order when the connection drops again during the resend", async () => {
+    const s = store(vi.fn().mockRejectedValue(new Error("down")));
+    const send = (s as unknown as { deps: { send: ReturnType<typeof vi.fn> } }).deps.send;
+    s.applySync(sync([]));
+    s.setOffline(true);
+    await say(s, "one");
+    await say(s, "two");
+    send.mockClear();
+    let answer: (error: Error) => void = () => undefined;
+    let sequence = 10;
+    send.mockReturnValueOnce(new Promise((_, reject) => { answer = reject; })).mockImplementation(async (request) => event({ sequence: ++sequence, userId: "me", text: request.text, clientEventId: request.clientEventId }));
+    s.setOffline(false);
+    s.setOffline(true);
+    s.setOffline(false);
+    expect(send.mock.calls.map(([request]) => request.text)).toEqual(["one"]);
+    answer(new Error("down"));
+    await vi.waitFor(() => expect(s.getState().items).toMatchObject([{ messages: [{ text: "one", status: "sent" }, { text: "two", status: "sent" }] }]));
+  });
+
+  it("sends a message again when it only fails after the connection is back", async () => {
+    let fail: (error: Error) => void = () => undefined;
+    const send = vi.fn().mockReturnValueOnce(new Promise((_, reject) => { fail = reject; })).mockResolvedValue(event({ sequence: 2, userId: "me", clientEventId: "c1" }));
+    const s = store(send);
+    s.applySync(sync([]));
+    s.setOffline(true);
+    s.setDraft("late");
+    const sending = s.sendDraft();
+    s.setOffline(false);
+    fail(new Error("timeout"));
+    await sending;
+    await vi.waitFor(() => expect(s.getState().items).toMatchObject([{ messages: [{ status: "sent" }] }]));
+  });
+
   it("sends messages that failed while offline, in order, once the connection is back", async () => {
     const send = vi.fn().mockRejectedValue(new Error("down"));
     const s = store(send);

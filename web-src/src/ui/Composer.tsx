@@ -38,9 +38,10 @@ export function Composer({ autoFocus, compact }: Props) {
   const insert = (emoji: string) => {
     prefs.recordRecent(emoji);
     const field = input.current;
-    if (!field || draft.length + emoji.length > maxLength) return;
+    if (!field) return;
     const start = field.selectionStart ?? draft.length;
     const end = field.selectionEnd ?? start;
+    if (draft.length - (end - start) + emoji.length > maxLength) return;
     flushSync(() => room.setDraft(draft.slice(0, start) + emoji + draft.slice(end)));
     field.focus();
     field.setSelectionRange(start + emoji.length, start + emoji.length);

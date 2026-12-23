@@ -57,7 +57,7 @@ export function Settings({ room, onRoom }: { room: RoomInfo; onRoom: (room: Room
         ))}
       </div>
       {slot !== null && (
-        <div className="jc-pop" style={{ position: "static", boxShadow: "none", background: "transparent", padding: 0 }}>
+        <div className="jc-pop" onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); setSlot(null); } }} style={{ position: "static", boxShadow: "none", background: "transparent", padding: 0 }}>
           <EmojiPicker recent={user.recent} favorites={user.favorites} onToggleFavorite={() => undefined} onPick={(emoji) => {
             const quick = [...user.quick];
             quick[slot] = emoji;

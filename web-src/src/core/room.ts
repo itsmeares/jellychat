@@ -63,6 +63,8 @@ export class RoomStore {
   private iAmTyping = false;
   private groupId = "";
   private firstSync = true;
+  private resending = false;
+  private resendAgain = false;
   private readonly now: () => number;
   private readonly makeId: () => string;
 
@@ -212,9 +214,19 @@ export class RoomStore {
   }
 
   private async resendFailed(): Promise<void> {
-    for (const message of this.pending.filter((item) => item.status === "failed")) {
-      await this.retry(message.key);
+    if (this.resending) {
+      this.resendAgain = true;
+      return;
     }
+    this.resending = true;
+    do {
+      this.resendAgain = false;
+      for (const message of this.pending.filter((item) => item.status === "failed")) {
+        await this.retry(message.key);
+        if (message.status === "failed") break;
+      }
+    } while (this.resendAgain);
+    this.resending = false;
   }
 
   retry = async (key: string): Promise<void> => {
@@ -228,12 +240,15 @@ export class RoomStore {
   };
 
   private async deliver(message: ChatMessage, clientEventId: string): Promise<void> {
+    const startedOffline = this.state.offline;
     try {
-      const stored = await this.deps.send({ type: "chat.message", clientEventId, text: message.text, replyTo: message.replyTo || undefined });
+      const stored = await this.deps.send({ type: "chat.message", groupId: this.groupId, clientEventId, text: message.text, replyTo: message.replyTo || undefined });
       this.applySync({ room: this.state.room!, roomVersion: this.state.roomVersion, events: [stored] }, false);
     } catch {
       message.status = "failed";
       this.rebuild();
+      // The connection came back while this was still failing, so the resend missed it.
+      if (startedOffline && !this.state.offline) void this.resendFailed();
     }
   }
 

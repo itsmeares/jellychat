@@ -99,3 +99,12 @@ it.each([
   click(".jc-btn.pri");
   await vi.waitFor(() => expect(find(".jc-err")?.textContent).toContain(expected));
 });
+
+it("closes only the emoji picker on Escape in settings", () => {
+  click('[aria-label="Settings"]');
+  click('[aria-label="Quick emoji 1"]');
+  press(find('[aria-label="Search emoji"]')!, "Escape");
+  expect(find(".jc-pop")).toBeNull();
+  expect(find(".jc-set")).not.toBeNull();
+  expect(reachedJellyfin).not.toHaveBeenCalled();
+});
