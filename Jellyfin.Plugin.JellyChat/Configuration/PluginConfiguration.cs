@@ -88,6 +88,11 @@ public class PluginConfiguration : BasePluginConfiguration
     public string CustomCss { get; set; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets the GIPHY API key. Empty turns GIFs off.
+    /// </summary>
+    public string GiphyApiKey { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets the JellyChat 2.x accent color. Kept so old settings can be migrated.
     /// </summary>
     public string AccentColor { get; set; } = string.Empty;

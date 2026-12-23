@@ -1,4 +1,4 @@
-import type { EventReaction, PlaybackAction, ReplyTarget, RoomEvent, RoomInfo, ServerConfig, SyncResponse } from "./types";
+import type { EventReaction, Gif, PlaybackAction, ReplyTarget, RoomEvent, RoomInfo, ServerConfig, SyncResponse } from "./types";
 
 type Bag = Record<string, unknown>;
 
@@ -61,6 +61,14 @@ function normalizeReply(value: unknown): ReplyTarget | null {
   };
 }
 
+function normalizeGif(value: unknown): Gif | null {
+  const source = bag(value);
+  const url = text(pick(source, "Url"));
+  const width = nullableNumber(pick(source, "Width"));
+  const height = nullableNumber(pick(source, "Height"));
+  return url && width && height ? { url, width, height } : null;
+}
+
 function normalizeReactions(value: unknown): EventReaction[] {
   return (Array.isArray(value) ? value : []).map((entry) => {
     const users = pick(bag(entry), "Users");
@@ -82,6 +90,7 @@ export function normalizeEvent(value: unknown): RoomEvent {
     userName: text(pick(source, "UserName")),
     createdAt: text(pick(source, "CreatedAtUtc")),
     text: text(pick(source, "Text")),
+    gif: normalizeGif(pick(source, "Gif")),
     replyTo: normalizeReply(pick(source, "ReplyTo")),
     emoji: text(pick(source, "Emoji")),
     reactions: normalizeReactions(pick(source, "Reactions")),
@@ -136,7 +145,8 @@ export const defaultServerConfig: ServerConfig = {
   shortcutEnabled: true,
   allowUserAppearance: true,
   customCorners: "soft",
-  customGlass: false
+  customGlass: false,
+  giphyApiKey: ""
 };
 
 export function normalizeServerConfig(value: unknown): ServerConfig {
@@ -151,6 +161,7 @@ export function normalizeServerConfig(value: unknown): ServerConfig {
     shortcutEnabled: bool(pick(source, "ShortcutEnabled"), fallback.shortcutEnabled),
     allowUserAppearance: bool(pick(source, "AllowUserAppearance"), fallback.allowUserAppearance),
     customCorners: oneOf(pick(source, "CustomCorners"), ["sharp", "soft", "pill"], fallback.customCorners),
-    customGlass: bool(pick(source, "CustomGlass"), fallback.customGlass)
+    customGlass: bool(pick(source, "CustomGlass"), fallback.customGlass),
+    giphyApiKey: text(pick(source, "GiphyApiKey"))
   };
 }

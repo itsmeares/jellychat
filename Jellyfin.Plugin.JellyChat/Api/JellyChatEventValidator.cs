@@ -18,6 +18,8 @@ internal static class JellyChatEventValidator
     private const int MaxEmojiLength = 32;
     private const int MaxIdLength = 128;
     private const int MaxItemNameLength = 300;
+    private const int MaxGifUrlLength = 1000;
+    private const int MaxGifSize = 2000;
 
     internal static bool TryCreate(
         JellyChatEventRequest request,
@@ -30,6 +32,12 @@ internal static class JellyChatEventValidator
     {
         roomEvent = new JellyChatEvent();
         error = string.Empty;
+
+        if (request.Gif is not null && !IsGiphy(request.Gif))
+        {
+            error = "Gif must be a picture from GIPHY.";
+            return false;
+        }
 
         string type = (request.Type ?? string.Empty).Trim().ToLowerInvariant();
         if (type.Length == 0)
@@ -103,7 +111,7 @@ internal static class JellyChatEventValidator
         bool allowReply,
         out string error)
     {
-        string? text = Normalize(request.Text);
+        string? text = Normalize(request.Text) ?? (request.Gif is null ? null : "GIF");
         if (string.IsNullOrEmpty(text))
         {
             error = missingMessage;
@@ -111,6 +119,7 @@ internal static class JellyChatEventValidator
         }
 
         roomEvent.Text = text;
+        roomEvent.Gif = allowReply ? request.Gif : null;
         error = string.Empty;
         return !allowReply || TryApplyReplyTarget(request.ReplyTo, roomEvent, out error);
     }
@@ -184,6 +193,19 @@ internal static class JellyChatEventValidator
         }
 
         return error.Length == 0;
+    }
+
+    // Every browser in the room loads this address, so it must not be able to point anywhere else.
+    private static bool IsGiphy(JellyChatGif gif)
+    {
+        return gif.Url is { Length: <= MaxGifUrlLength }
+            && Uri.TryCreate(gif.Url, UriKind.Absolute, out var url)
+            && url.Scheme == Uri.UriSchemeHttps
+            && url.IsDefaultPort
+            && url.UserInfo.Length == 0
+            && url.Host.EndsWith(".giphy.com", StringComparison.OrdinalIgnoreCase)
+            && gif.Width is > 0 and <= MaxGifSize
+            && gif.Height is > 0 and <= MaxGifSize;
     }
 
     private static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

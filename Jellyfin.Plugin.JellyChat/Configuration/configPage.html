@@ -32,10 +32,13 @@
             #JellyChatConfigPage .jc-off { display: none; }
             #JellyChatConfigPage input[type="color"] { width: 46px; height: 30px; padding: 0; border: 0; background: none; cursor: pointer; }
             #JellyChatConfigPage input[type="range"] { width: 150px; accent-color: #00a4dc; }
+            #JellyChatConfigPage #JellyChatGiphyKey { flex: 0 1 300px; min-width: 0; height: 38px; padding: 0 .8em; box-sizing: border-box; border-radius: 4px; border: 1px solid rgba(128,128,128,.4); background: rgba(0,0,0,.25); color: inherit; font: inherit; }
             #JellyChatConfigPage textarea { width: 100%; min-height: 220px; font: 13px/1.5 ui-monospace, Consolas, monospace; padding: .8em; box-sizing: border-box; border-radius: 8px; border: 1px solid rgba(128,128,128,.4); background: rgba(0,0,0,.25); color: inherit; }
             #JellyChatConfigPage .jc-vars { font: 12.5px/1.8 ui-monospace, Consolas, monospace; opacity: .8; columns: 2; }
             #JellyChatConfigPage .jc-save { display: flex; align-items: center; gap: 1em; margin-top: 2em; }
             #JellyChatConfigPage .jc-note { opacity: .75; }
+            #JellyChatConfigPage .jc-note ol { margin: .4em 0 0; padding-left: 1.6em; line-height: 1.7; }
+            #JellyChatConfigPage div.jc-note { margin-top: 1em; }
             #JellyChatConfigPage .pv { --bg: #17161f; --surf: #262431; --tx: #f1f0f7; --mu: #a5a2b8; --ac: #7060e6; --acfg: #fff; --rad: 14px; --in: 99px; --me: var(--ac); --mefg: var(--acfg); --line: rgba(255,255,255,.08); border-radius: 16px; background: var(--bg); color: var(--tx); font-size: 13.5px; line-height: 1.4; box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
             #JellyChatConfigPage .pvwrap { border-radius: 14px; padding: 16px; background: linear-gradient(135deg, #2b3350, #6b3a52 55%, #b8794a); }
             #JellyChatConfigPage .pv[data-glass="1"] { backdrop-filter: blur(var(--blur, 20px)) saturate(1.5); }
@@ -53,6 +56,7 @@
             #JellyChatConfigPage .pv footer i { flex: 1; height: 32px; border-radius: var(--in); background: var(--surf); }
             #JellyChatConfigPage .pv footer b { width: 32px; height: 32px; border-radius: var(--in); background: var(--ac); }
             @media (max-width: 860px) { #JellyChatConfigPage .jc-grid { grid-template-columns: 1fr; } #JellyChatConfigPage .jc-cards { grid-template-columns: 1fr; } }
+            @media (max-width: 600px) { #JellyChatConfigPage .jc-row { flex-wrap: wrap; gap: .6em 1.5em; } #JellyChatConfigPage .jc-row > :first-child { flex: 1 1 200px; } }
         </style>
         <div class="content-primary jc-wrap">
             <h2>JellyChat</h2>
@@ -100,9 +104,22 @@
                     <h3>Layout</h3>
                     <div class="jc-row"><span>Where chat opens<small>Beside the movie makes the movie smaller. On the movie puts messages over the picture.</small></span><div class="jc-seg" data-field="DefaultLayout"><button type="button" data-v="docked">Beside the movie</button><button type="button" data-v="floating">On the movie</button></div></div>
                     <div class="jc-row"><span>Hide while watching<small>Chat on the movie closes after a few quiet seconds during playback.</small></span><div class="jc-seg" data-field="DefaultAutoHide"><button type="button" data-v="false">Off</button><button type="button" data-v="true">On</button></div></div>
+                    <h3>GIFs</h3>
+                    <div class="jc-row"><label for="JellyChatGiphyKey">GIPHY API key<small>Turns on GIF search. Leave it empty to turn GIFs off.</small></label><input id="JellyChatGiphyKey" type="text" autocomplete="off" spellcheck="false" maxlength="100"></div>
+                    <div class="jc-note">
+                        To get a free key:
+                        <ol>
+                            <li>Open <a is="emby-linkbutton" class="button-link" href="https://developers.giphy.com/dashboard/" target="_blank" rel="noopener noreferrer">developers.giphy.com</a> and sign in, or create an account.</li>
+                            <li>Click <b>Create an API Key</b>, choose <b>API</b>, not SDK, and click <b>Next Step</b>.</li>
+                            <li>Enter an app name and a short description, and pick <b>Web</b> as the platform.</li>
+                            <li>Accept the terms and click <b>Create API Key</b>.</li>
+                            <li>Copy the key into the field above and save.</li>
+                        </ol>
+                    </div>
+                    <p class="jc-note">Searches and GIFs load from GIPHY, so GIPHY sees the IP address of everyone in the room. Everyone who can sign in can also find the key. A free key allows 100 searches an hour for the whole server.</p>
                     <h3>Controls</h3>
                     <div class="jc-row"><span>Keyboard shortcut<small>Press C to open or close chat during a SyncPlay session.</small></span><div class="jc-seg" data-field="ShortcutEnabled"><button type="button" data-v="false">Off</button><button type="button" data-v="true">On</button></div></div>
-                    <div class="jc-row"><span>Let users change their look<small>When off, everyone gets the settings above. Users can still change width, side and quick emoji.</small></span><div class="jc-seg" data-field="AllowUserAppearance"><button type="button" data-v="false">Off</button><button type="button" data-v="true">On</button></div></div>
+                    <div class="jc-row"><span>Let users change their look<small>When off, everyone gets the settings above. Users can still change width, side, sound and quick emoji.</small></span><div class="jc-seg" data-field="AllowUserAppearance"><button type="button" data-v="false">Off</button><button type="button" data-v="true">On</button></div></div>
                 </section>
 
                 <section class="jc-pane" data-pane="advanced" hidden>
@@ -207,6 +224,7 @@
                         });
                         $('#JellyChatBlur').value = state.CustomGlassBlur;
                         $('#JellyChatCustomCss').value = config.CustomCss || '';
+                        $('#JellyChatGiphyKey').value = config.GiphyApiKey || '';
                         $('#JellyChatSaveStatus').textContent = '';
                         render();
                         Dashboard.hideLoadingMsg();
@@ -225,6 +243,7 @@
                             config[key] = touched[key] ? $('[data-color="' + key + '"]').value : (saved[key] || '');
                         });
                         config.CustomCss = $('#JellyChatCustomCss').value;
+                        config.GiphyApiKey = $('#JellyChatGiphyKey').value.trim();
                         config.SchemaVersion = Math.max(config.SchemaVersion || 0, 3);
                         return ApiClient.updatePluginConfiguration(pluginId, config);
                     }).then(function (result) {

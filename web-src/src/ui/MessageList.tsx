@@ -24,6 +24,8 @@ type Props = {
   onRetry: (key: string) => void;
 };
 
+const maxGifHeight = 240;
+
 const playbackIcon = { start: "play", next: "play", play: "play", pause: "pause", seek: "seek" } as const;
 
 /** The text of a playback row. Pause, jump and play end with the movie time. */
@@ -80,7 +82,7 @@ export const MessageList = memo(function MessageList({ items, people, typing, of
   const myName = people.find((person) => person.id === self)?.name || "";
   // People who left can still be mentioned in older messages.
   const names = useMemo(() => [...new Set([...people.map((person) => person.name), ...items.flatMap((item) => (item.kind === "group" ? item.userName : []))])], [people, items]);
-  const callsMe = (message: ChatMessage) => !message.mine && !!myName && splitText(message.text, names).some((part) => part.kind === "mention" && part.name === myName);
+  const callsMe = (message: ChatMessage) => !message.mine && !message.gif && !!myName && splitText(message.text, names).some((part) => part.kind === "mention" && part.name === myName);
   const [tapped, setTapped] = useState("");
   const [deleting, setDeleting] = useState("");
   const logRef = useRef<HTMLDivElement>(null);
@@ -181,9 +183,11 @@ export const MessageList = memo(function MessageList({ items, people, typing, of
                       </button>
                     )}
                     {/* Touch screens have no hover, so a tap shows the buttons. */}
-                    <p onClick={() => setTapped(tapped === message.key ? "" : message.key)}>
+                    <p className={message.gif ? "gif" : undefined} onClick={() => setTapped(tapped === message.key ? "" : message.key)}>
                       {lines && index === 0 && <b className="jc-who" style={{ color: nameColor(item.userName) }}>{item.mine ? "You" : item.userName}</b>}
-                      <RichText text={message.text} names={names} movieSeconds={movieSeconds} />
+                      {message.gif
+                        ? <img className="jc-gif" src={message.gif.url} alt={message.text} style={{ width: Math.min(message.gif.width, (maxGifHeight * message.gif.width) / message.gif.height), aspectRatio: `${message.gif.width} / ${message.gif.height}` }} referrerPolicy="no-referrer" />
+                        : <RichText text={message.text} names={names} movieSeconds={movieSeconds} />}
                       {message.edited && <small> (edited)</small>}
                     </p>
                     {message.reactions.length > 0 && (
@@ -212,10 +216,12 @@ export const MessageList = memo(function MessageList({ items, people, typing, of
                         <button type="button" aria-label="Reply" title="Reply" onClick={() => onReply(message)}>
                           <Icon name="reply" />
                         </button>
-                        <button type="button" aria-label="Copy" title="Copy" onClick={() => copyText(message.text)}>
-                          <Icon name="copy" />
-                        </button>
-                        {message.mine && (
+                        {!message.gif && (
+                          <button type="button" aria-label="Copy" title="Copy" onClick={() => copyText(message.text)}>
+                            <Icon name="copy" />
+                          </button>
+                        )}
+                        {message.mine && !message.gif && (
                           <button type="button" aria-label="Edit" title="Edit" onClick={() => { onEdit(message); setTapped(""); }}>
                             <Icon name="edit" />
                           </button>

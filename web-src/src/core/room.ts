@@ -1,5 +1,6 @@
 import type { EventRequest } from "./api";
-import type { ChatMessage, EventReaction, PlaybackNotice, ReplyTarget, RoomEvent, RoomInfo, SyncResponse, TimelineItem } from "./types";
+import type { FoundGif } from "./giphy";
+import type { ChatMessage, EventReaction, Gif, PlaybackNotice, ReplyTarget, RoomEvent, RoomInfo, SyncResponse, TimelineItem } from "./types";
 
 export type RoomSignal =
   | { kind: "message"; event: RoomEvent; mine: boolean }
@@ -228,7 +229,7 @@ export class RoomStore {
   /** Start editing my newest message, like the up arrow does in other chat apps. */
   editLast(): void {
     const messages = this.state.items.flatMap((item) => (item.kind === "group" && item.mine ? item.messages : []));
-    const last = messages.filter((message) => message.status === "sent").pop();
+    const last = messages.filter((message) => message.status === "sent" && !message.gif).pop();
     if (last) this.setEditing(last);
   }
 
@@ -289,7 +290,6 @@ export class RoomStore {
   /** Send the draft, with the reply it belongs to. */
   async sendDraft(): Promise<void> {
     const trimmed = this.state.draft.trim();
-    const replyTo = this.state.reply;
     if (!trimmed) {
       return;
     }
@@ -300,6 +300,18 @@ export class RoomStore {
       }
       return;
     }
+    this.state = { ...this.state, draft: "" };
+    this.stopTyping();
+    await this.post(trimmed, null);
+  }
+
+  /** Send a GIF at once. A half-written message stays in the field. */
+  sendGif({ title, url, width, height }: FoundGif): Promise<void> {
+    return this.post(title, { url, width, height });
+  }
+
+  private async post(text: string, gif: Gif | null): Promise<void> {
+    const replyTo = this.state.reply;
     const clientEventId = this.makeId();
     const reply: ReplyTarget | null = replyTo
       ? { eventId: replyTo.id || replyTo.key, userId: replyTo.userId, userName: replyTo.userName, messagePreview: previewOf(replyTo.text), createdAt: replyTo.createdAt }
@@ -309,7 +321,8 @@ export class RoomStore {
       id: "",
       userId: this.deps.selfUserId(),
       userName: this.state.room?.people.find((person) => this.isMine(person.id))?.name || "You",
-      text: trimmed,
+      text,
+      gif,
       createdAt: new Date(this.now()).toISOString(),
       replyTo: reply,
       mine: true,
@@ -318,9 +331,8 @@ export class RoomStore {
       status: "sending"
     };
     this.pending.push(message);
-    this.state = { ...this.state, draft: "", reply: null };
+    this.state = { ...this.state, reply: null };
     this.newFrom = "";
-    this.stopTyping();
     this.rebuild();
     await this.deliver(message, clientEventId);
   }
@@ -354,7 +366,7 @@ export class RoomStore {
   private async deliver(message: ChatMessage, clientEventId: string): Promise<void> {
     const startedOffline = this.state.offline;
     try {
-      const stored = await this.deps.send({ type: "chat.message", groupId: this.groupId, clientEventId, text: message.text, replyTo: message.replyTo || undefined });
+      const stored = await this.deps.send({ type: "chat.message", groupId: this.groupId, clientEventId, text: message.text, gif: message.gif || undefined, replyTo: message.replyTo || undefined });
       this.applySync({ room: this.state.room!, roomVersion: this.state.roomVersion, events: [stored] }, false);
     } catch {
       message.status = "failed";
@@ -395,7 +407,7 @@ export class RoomStore {
       return;
     }
     this.revisions.set(event.id, update.sequence);
-    Object.assign(event, { text: update.text, replyTo: update.replyTo, reactions: update.reactions, edited: update.edited, deleted: update.deleted });
+    Object.assign(event, { text: update.text, gif: update.gif, replyTo: update.replyTo, reactions: update.reactions, edited: update.edited, deleted: update.deleted });
     if (update.deleted) {
       if (this.state.editing?.message.id === event.id) this.setEditing(null);
       const keep = (message: ChatMessage | null) => (message?.id === event.id ? null : message);
@@ -493,6 +505,7 @@ export class RoomStore {
           userId: event.userId,
           userName: event.userName || "Someone",
           text: event.text,
+          gif: event.gif,
           createdAt: event.createdAt,
           replyTo: event.replyTo,
           mine: this.isMine(event.userId),

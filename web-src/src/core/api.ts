@@ -1,5 +1,5 @@
 import { normalizeEvent, normalizeId, normalizeRoom, normalizeServerConfig, normalizeSync } from "./normalize";
-import type { RoomEvent, RoomInfo, ServerConfig, SyncResponse } from "./types";
+import type { Gif, RoomEvent, RoomInfo, ServerConfig, SyncResponse } from "./types";
 
 /** The slice of Jellyfin Web's global ApiClient this plugin uses. */
 type JellyfinApiClient = {
@@ -109,6 +109,7 @@ export type EventRequest = {
   groupId?: string;
   clientEventId?: string;
   text?: string;
+  gif?: Gif;
   replyTo?: { eventId: string; userId: string; userName: string; messagePreview: string; createdAt: string };
   emoji?: string;
   isTyping?: boolean;
