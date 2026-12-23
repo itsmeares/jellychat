@@ -191,6 +191,18 @@ describe("RoomStore", () => {
     expect(seen).toEqual([]);
   });
 
+  it("keeps a message deleted when the room owner was faster", async () => {
+    let refuse: (error: Error) => void = () => undefined;
+    const remove = vi.fn(() => new Promise<RoomEvent>((_, reject) => { refuse = reject; }));
+    const s = store(vi.fn(), vi.fn(), { edit: vi.fn(), remove });
+    s.applySync(sync([event({ sequence: 1 })]));
+    const mine = s.removeMessage("e1");
+    s.applySync(sync([event({ sequence: 2, id: "e1", type: "message.update", text: "", deleted: true })]));
+    refuse(new Error("gone"));
+    await mine;
+    expect(s.getState().items).toHaveLength(0);
+  });
+
   it("clears history when the group changes", () => {
     const s = store();
     s.applySync(sync([event({ sequence: 1 })]));

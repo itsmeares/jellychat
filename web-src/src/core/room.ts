@@ -234,12 +234,14 @@ export class RoomStore {
     if (!event) {
       return;
     }
+    const revision = this.revisions.get(messageId);
     event.deleted = true;
     this.rebuild();
     try {
       this.applyUpdate(await this.deps.remove(messageId));
     } catch {
-      event.deleted = false;
+      // The room owner may have deleted it at the same moment. That news wins over this refusal.
+      if (this.revisions.get(messageId) === revision) event.deleted = false;
     }
     this.rebuild();
   };
