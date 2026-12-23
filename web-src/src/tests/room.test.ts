@@ -5,7 +5,7 @@ import type { RoomEvent, RoomInfo, SyncResponse } from "../core/types";
 const room: RoomInfo = { inGroup: true, groupId: "g1", groupName: "Night", sessionId: "s", people: [{ id: "me", name: "maya", owner: true, waiting: false, picture: "" }, { id: "bob", name: "Bob", owner: false, waiting: false, picture: "" }], passwordProtected: false, authorized: true, isOwner: true };
 
 function event(partial: Partial<RoomEvent>): RoomEvent {
-  return { id: "e" + (partial.sequence ?? 1), sequence: 1, type: "chat.message", userId: "bob", userName: "Bob", createdAt: new Date().toISOString(), text: "hi", replyTo: null, emoji: "", reactions: [], edited: false, deleted: false, playbackAction: "", toTicks: null, positionSeconds: null, itemName: "", clientEventId: "", isTyping: null, ...partial };
+  return { id: "e" + (partial.sequence ?? 1), sequence: 1, type: "chat.message", userId: "bob", userName: "Bob", createdAt: new Date().toISOString(), text: "hi", gif: null, replyTo: null, emoji: "", reactions: [], edited: false, deleted: false, playbackAction: "", toTicks: null, positionSeconds: null, itemName: "", clientEventId: "", isTyping: null, ...partial };
 }
 
 function sync(events: RoomEvent[], groupRoom = room): SyncResponse {
@@ -56,6 +56,21 @@ describe("RoomStore", () => {
     expect([s.getState().unread, kinds()]).toEqual([0, ["group", "group", "new", "group"]]);
     s.setLooking(false);
     expect(kinds()).not.toContain("new");
+  });
+
+  it("sends a GIF with its title and leaves the draft alone", async () => {
+    const gif = { url: "https://media1.giphy.com/a.webp", width: 200, height: 100 };
+    const send = vi.fn(async (request) => event({ sequence: 1, userId: "me", text: request.text, gif: request.gif, clientEventId: request.clientEventId }));
+    const s = store(send);
+    s.applySync(sync([]));
+    s.setDraft("half");
+    await s.sendGif({ id: "a", title: "Happy Dance GIF", ...gif });
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ type: "chat.message", text: "Happy Dance GIF", gif }));
+    expect(s.getState().draft).toBe("half");
+    expect(s.getState().items[0]).toMatchObject({ messages: [{ gif, status: "sent" }] });
+    s.setDraft("");
+    s.editLast();
+    expect(s.getState().editing).toBeNull();
   });
 
   it("does not duplicate events seen twice", () => {
@@ -306,7 +321,7 @@ describe("RoomStore", () => {
     const s = store();
     s.applySync(sync([]));
     s.setDraft("half written");
-    s.setReply({ key: "k", id: "e1", userId: "bob", userName: "Bob", text: "hi", createdAt: "", replyTo: null, mine: false, edited: false, reactions: [], status: "sent" });
+    s.setReply({ key: "k", id: "e1", userId: "bob", userName: "Bob", text: "hi", createdAt: "", replyTo: null, mine: false, edited: false, reactions: [], gif: null, status: "sent" });
     s.applySync(sync([], { ...room, groupId: "g2" }));
     expect(s.getState()).toMatchObject({ draft: "half written", reply: null });
     s.reset();

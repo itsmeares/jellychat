@@ -684,6 +684,21 @@ public sealed class JellyChatEventStoreTests
     }
 
     [Fact]
+    public void GifsCannotTurnIntoTextAndGoAwayWithTheMessage()
+    {
+        var store = new JellyChatEventStore();
+        var room = CreateRoom(("owner", OwnerUserId));
+        var gif = CreateEvent(room.GroupId, "owner", OwnerUserId, "chat.message");
+        gif.Gif = new JellyChatGif { Url = "https://media1.giphy.com/media/a/200w.webp", Width = 200, Height = 150 };
+        Assert.True(store.TryAddOrGet(room, gif, out var message));
+        Assert.Equal(gif.Gif.Url, message.Gif?.Url);
+
+        Assert.False(store.TryChangeMessage(room, "owner", OwnerUserId, message.Id, "text", out _));
+        Assert.True(store.TryChangeMessage(room, "owner", OwnerUserId, message.Id, null, out var deleted));
+        Assert.Null(deleted!.Gif);
+    }
+
+    [Fact]
     public void DeletedTextIsGoneFromRepliesToo()
     {
         var store = new JellyChatEventStore();

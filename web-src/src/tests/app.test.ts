@@ -117,7 +117,7 @@ it("closes only the emoji picker on Escape in settings", () => {
 });
 
 function hear(text: string, sequence: number) {
-  const event = { id: "e" + sequence, sequence, type: "chat.message", userId: "bob", userName: "Bob", createdAt: new Date().toISOString(), text, replyTo: null, emoji: "", reactions: [], edited: false, deleted: false, playbackAction: "" as const, toTicks: null, positionSeconds: null, itemName: "", clientEventId: "", isTyping: null };
+  const event = { id: "e" + sequence, sequence, type: "chat.message", userId: "bob", userName: "Bob", createdAt: new Date().toISOString(), text, gif: null, replyTo: null, emoji: "", reactions: [], edited: false, deleted: false, playbackAction: "" as const, toTicks: null, positionSeconds: null, itemName: "", clientEventId: "", isTyping: null };
   flushSync(() => room.applySync({ room: info, roomVersion: "v", events: [event] }));
 }
 
@@ -271,6 +271,32 @@ it("plays a sound only after someone turned it on", () => {
   hear("loud", 2);
   hear("too soon for a second one", 3);
   expect(start).toHaveBeenCalledTimes(2);
+});
+
+it("offers GIFs only when the server has a key, and sends the one that was clicked", async () => {
+  expect(find('[aria-label="GIF"]')).toBeNull();
+  vi.spyOn(api, "config").mockResolvedValue({ ...prefs.getState().server, giphyApiKey: "k" });
+  const found = { data: [{ id: "a", title: "Wow GIF", images: { fixed_width: { url: "https://media1.giphy.com/a.gif", webp: "https://media1.giphy.com/a.webp?cid=1", width: "200", height: "100" } } }], meta: { status: 200, response_id: "r" } };
+  const fetched = vi.fn(async (url: string) => new Response(JSON.stringify(url.includes("giphy") ? found : {})));
+  vi.stubGlobal("fetch", fetched);
+  await prefs.load();
+  flushSync(() => undefined);
+  const sendGif = vi.spyOn(room, "sendGif").mockResolvedValue();
+  click('[aria-label="GIF"]');
+  const gif = await vi.waitFor(() => find('.jc-gifs [aria-label="Wow GIF"]') ?? Promise.reject(new Error("no GIF yet")));
+  expect(fetched.mock.calls.map(([url]) => url).filter((url) => url.includes("giphy"))).toEqual(["https://api.giphy.com/v1/gifs/trending?api_key=k&limit=24&rating=pg-13"]);
+  flushSync(() => gif.click());
+  expect(sendGif).toHaveBeenCalledWith({ id: "a", title: "Wow GIF", url: "https://media1.giphy.com/a.webp?cid=1", width: 200, height: 100 });
+  expect(find(".jc-gifs")).toBeNull();
+});
+
+it("says when the GIF searches of this hour are used up", async () => {
+  vi.spyOn(api, "config").mockResolvedValue({ ...prefs.getState().server, giphyApiKey: "k" });
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response("{}", { status: url.includes("giphy") ? 429 : 200 })));
+  await prefs.load();
+  flushSync(() => undefined);
+  click('[aria-label="GIF"]');
+  await vi.waitFor(() => expect(find(".jc-pop .none")?.textContent).toContain("used up its GIF searches"));
 });
 
 it("takes a deleted message off the movie", () => {

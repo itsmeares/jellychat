@@ -53,6 +53,11 @@ public sealed class JellyChatClientConfig
     public bool CustomGlass { get; set; }
 
     /// <summary>
+    /// Gets or sets the GIPHY key. GIPHY wants the search to come from the browser, so every signed-in user gets it. Empty means GIFs are off.
+    /// </summary>
+    public string GiphyApiKey { get; set; } = string.Empty;
+
+    /// <summary>
     /// Creates the client configuration from the stored plugin configuration, replacing invalid values with defaults.
     /// </summary>
     /// <param name="configuration">The stored plugin configuration.</param>
@@ -70,7 +75,8 @@ public sealed class JellyChatClientConfig
             ShortcutEnabled = configuration.ShortcutEnabled,
             AllowUserAppearance = configuration.AllowUserAppearance,
             CustomCorners = JellyChatThemeValues.Corners(configuration.CustomCorners),
-            CustomGlass = configuration.CustomGlass
+            CustomGlass = configuration.CustomGlass,
+            GiphyApiKey = configuration.GiphyApiKey?.Trim() ?? string.Empty
         };
     }
 }

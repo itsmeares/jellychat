@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { currentUserId } from "../core/api";
 import { mentionAt } from "../core/text";
 import { Avatar } from "./Avatar";
+import { GifPicker } from "./GifPicker";
 import { EmojiPicker } from "./EmojiPicker";
 import { Icon } from "./icons";
 import { useServices } from "./context";
@@ -17,8 +18,9 @@ const maxLength = 500;
 export function Composer({ autoFocus }: Props) {
   const { room, prefs } = useServices();
   const { draft, reply, reacting, editing, room: info } = useStore(room);
-  const user = useStore(prefs).user;
+  const { user, server: { giphyApiKey } } = useStore(prefs);
   const [picker, setPicker] = useState(false);
+  const [gifs, setGifs] = useState(false);
   const [caret, setCaret] = useState(0);
   const [chosen, setChosen] = useState(0);
   /** The text for which Escape closed the list of names. */
@@ -76,10 +78,11 @@ export function Composer({ autoFocus }: Props) {
   const react = (emoji: string) => void room.sendReaction(emoji);
 
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key !== "Escape" || event.nativeEvent.isComposing || !(matches.length || picker || reacting || reply || editing)) return;
+    if (event.key !== "Escape" || event.nativeEvent.isComposing || !(matches.length || gifs || picker || reacting || reply || editing)) return;
     event.stopPropagation();
     if (matches.length) setClosedFor(draft);
     else if (reacting) room.setReacting(null);
+    else if (gifs) setGifs(false);
     else if (picker) setPicker(false);
     else if (editing) room.setEditing(null);
     else room.setReply(null);
@@ -111,13 +114,18 @@ export function Composer({ autoFocus }: Props) {
           <button className="jc-ib" type="button" aria-label="Cancel edit" onClick={() => room.setEditing(null)}><Icon name="x" /></button>
         </div>
       )}
-      {matches.length > 0 && !picker && !reacting && (
+      {matches.length > 0 && !picker && !gifs && !reacting && (
         <div className="jc-pop jc-names" id="jc-names" role="listbox" aria-label="People">
           {matches.map((person, index) => (
             <button key={person.id} id={"jc-name-" + index} type="button" role="option" aria-selected={index === active} tabIndex={-1} onPointerDown={(event) => event.preventDefault()} onPointerMove={() => setChosen(index)} onClick={() => pickName(person.name)}>
               <Avatar id={person.id} name={person.name} small />{person.name}
             </button>
           ))}
+        </div>
+      )}
+      {gifs && !reacting && (
+        <div className="jc-pop">
+          <GifPicker apiKey={giphyApiKey} onPick={(gif) => { void room.sendGif(gif); setGifs(false); input.current?.focus(); }} />
         </div>
       )}
       {(picker || reacting) && (
@@ -132,7 +140,8 @@ export function Composer({ autoFocus }: Props) {
       )}
       <div className="jc-bar">
         <div className="jc-inp">
-          <button className="jc-ib" type="button" aria-label="Emoji" aria-pressed={picker || !!reacting} onClick={() => { setPicker(!picker && !reacting); room.setReacting(null); }}><Icon name="smile" /></button>
+          <button className="jc-ib" type="button" aria-label="Emoji" aria-pressed={picker || !!reacting} onClick={() => { setPicker(!picker && !reacting); setGifs(false); room.setReacting(null); }}><Icon name="smile" /></button>
+          {giphyApiKey && !editing && <button className="jc-ib" type="button" aria-label="GIF" aria-pressed={gifs && !reacting} onClick={() => { setGifs(!gifs || !!reacting); setPicker(false); room.setReacting(null); }}><Icon name="gif" /></button>}
           <input
             ref={input}
             value={draft}

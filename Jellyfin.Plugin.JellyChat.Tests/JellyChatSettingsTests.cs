@@ -66,6 +66,35 @@ public sealed class JellyChatSettingsTests
         Assert.DoesNotContain("--jellychat-custom-text", css, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("https://media1.giphy.com/media/abc/200w.webp?cid=1&ct=g", 200, true)]
+    [InlineData("http://media1.giphy.com/media/abc/200w.webp", 200, false)]
+    [InlineData("https://giphy.com.evil.example/a.webp", 200, false)]
+    [InlineData("https://evilgiphy.com/a.webp", 200, false)]
+    [InlineData("https://media1.giphy.com@evil.example/a.webp", 200, false)]
+    [InlineData("https://user@media1.giphy.com/a.webp", 200, false)]
+    [InlineData("https://media1.giphy.com:8443/a.webp", 200, false)]
+    [InlineData("javascript:alert(1)", 200, false)]
+    [InlineData("https://media1.giphy.com/media/abc/200w.webp", 0, false)]
+    public void GifsOnlyComeFromGiphy(string url, int width, bool allowed)
+    {
+        var request = new JellyChatEventRequest { Type = "chat.message", Gif = new JellyChatGif { Url = url, Width = width, Height = 150 } };
+
+        Assert.Equal(allowed, JellyChatEventValidator.TryCreate(request, Guid.NewGuid(), Guid.NewGuid(), "alice", "s", out var stored, out _));
+        if (allowed)
+        {
+            Assert.Equal(url, stored.Gif?.Url);
+            Assert.Equal("GIF", stored.Text);
+        }
+    }
+
+    [Fact]
+    public void ClientsGetTheGiphyKeyOnlyWhenTheOwnerSetOne()
+    {
+        Assert.Empty(JellyChatClientConfig.From(new PluginConfiguration()).GiphyApiKey);
+        Assert.Equal("key", JellyChatClientConfig.From(new PluginConfiguration { GiphyApiKey = " key " }).GiphyApiKey);
+    }
+
     [Fact]
     public void ChangeTokenCompletesWhenAnEventIsAdded()
     {

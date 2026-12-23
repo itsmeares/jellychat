@@ -14,6 +14,8 @@ export type ServerConfig = {
   allowUserAppearance: boolean;
   customCorners: "sharp" | "soft" | "pill";
   customGlass: boolean;
+  /** Empty when the server owner did not turn GIFs on. */
+  giphyApiKey: string;
 };
 
 export type UserPrefs = {
@@ -68,6 +70,8 @@ export type ReplyTarget = {
   createdAt: string;
 };
 
+export type Gif = { url: string; width: number; height: number };
+
 export type EventReaction = { emoji: string; users: { id: string; name: string }[] };
 
 export type PlaybackAction = "start" | "next" | "play" | "pause" | "seek";
@@ -80,6 +84,7 @@ export type RoomEvent = {
   userName: string;
   createdAt: string;
   text: string;
+  gif: Gif | null;
   replyTo: ReplyTarget | null;
   emoji: string;
   reactions: EventReaction[];
@@ -105,6 +110,8 @@ export type ChatMessage = {
   userId: string;
   userName: string;
   text: string;
+  /** The text of a GIF message is its title. */
+  gif: Gif | null;
   createdAt: string;
   replyTo: ReplyTarget | null;
   mine: boolean;

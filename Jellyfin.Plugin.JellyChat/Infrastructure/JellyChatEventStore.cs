@@ -248,7 +248,7 @@ public class JellyChatEventStore
                 return true;
             }
 
-            if (stored.UserId != userId && (text is not null || !IsOwner(state, userId)))
+            if ((stored.UserId != userId && (text is not null || !IsOwner(state, userId))) || (text is not null && stored.Gif is not null))
             {
                 return false;
             }
@@ -258,6 +258,7 @@ public class JellyChatEventStore
             if (text is null)
             {
                 stored.Deleted = true;
+                stored.Gif = null;
                 stored.ReplyTo = null;
                 stored.Reactions = [];
             }
@@ -780,6 +781,7 @@ public class JellyChatEventStore
             SessionId = source.SessionId,
             CreatedAtUtc = source.CreatedAtUtc,
             Text = source.Text,
+            Gif = source.Gif,
             ReplyTo = SnapshotReplyTarget(source.ReplyTo),
             Emoji = source.Emoji,
             Reactions = source.Reactions,

@@ -20,6 +20,7 @@ Film: "Sintel", (c) 2010 Blender Foundation, [CC BY 3.0](https://creativecommons
 - Emoji reactions on messages, with a count and the names of who reacted.
 - Mention someone with `@`, open links in a new tab, and click a movie time such as `1:23:45` to move the whole room there.
 - Edit your last message with the up arrow, and delete your own messages. The room owner can delete anyone's.
+- Search and send GIFs from GIPHY. Off until the server owner adds a free GIPHY key.
 - See who is here with their Jellyfin pictures, and who the room is waiting for while someone loads.
 - The browser tab shows how many messages you missed, and a line in chat shows where they start. A sound for new messages is off until you turn it on.
 - Quick emoji that float over the video, a searchable emoji picker, favorites and recent emoji.
@@ -78,7 +79,7 @@ The user who creates the SyncPlay group owns its room and can set, change or rem
 Open **Dashboard, Plugins, JellyChat**.
 
 - **Theme.** Pick the default theme for everyone (Jellyfin, Violet or Custom). Custom lets you change the accent, background, surface and text colors, message style, which side your own messages sit on, corners, frosted glass and blur strength, with a live preview.
-- **Behavior.** Where chat opens (beside or on the movie), hide-while-watching, the `C` shortcut, and **Let users change their look**. When that switch is off, everyone gets the admin's choices. Users can still change width, panel side and quick emoji.
+- **Behavior.** Where chat opens (beside or on the movie), hide-while-watching, the `C` shortcut, and **Let users change their look**. When that switch is off, everyone gets the admin's choices. Users can still change width, panel side, sound and quick emoji. **GIPHY API key** turns on GIF search.
 - **Advanced.** Custom CSS that loads after the theme. The `--jc-*` variables are the supported hooks, and the old `--jellychat-*` variables from 2.x still work in the Custom theme.
 
 Class names changed in 3.0. Custom CSS written against 2.x class names needs updating.
@@ -86,6 +87,8 @@ Class names changed in 3.0. Custom CSS written against 2.x class names needs upd
 ## Privacy and storage
 
 Chat lives in server memory only. JellyChat keeps the last 200 events per room, writes no chat logs to disk, and discards a room when its last participant leaves. A server restart clears all rooms.
+
+JellyChat contacts no other service unless the server owner adds a GIPHY key. With a key, browsers search and load GIFs straight from GIPHY, which GIPHY requires. GIPHY then sees the search words and the IP address of everyone who opens the GIF search or sees a GIF. Everyone who can sign in can also find the key. A free key allows 100 searches an hour for the whole server.
 
 ## Client compatibility
 

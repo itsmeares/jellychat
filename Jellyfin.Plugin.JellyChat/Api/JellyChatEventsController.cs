@@ -62,6 +62,11 @@ public class JellyChatEventsController : ControllerBase
             return StatusCode(StatusCodes.Status403Forbidden, "Current session is not in the requested SyncPlay group.");
         }
 
+        if (request.Gif is not null && string.IsNullOrWhiteSpace(Plugin.Instance?.Configuration.GiphyApiKey))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, "GIFs are turned off on this server.");
+        }
+
         string userName = _callerResolver.ResolveSenderName(caller.UserId, caller.Session);
         if (!JellyChatEventValidator.TryCreate(request, room.GroupId, caller.UserId, userName, caller.Session.Id, out var roomEvent, out error))
         {

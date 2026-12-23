@@ -54,6 +54,11 @@ public class JellyChatEvent
     public string? Text { get; set; }
 
     /// <summary>
+    /// Gets or sets the GIF of a chat message.
+    /// </summary>
+    public JellyChatGif? Gif { get; set; }
+
+    /// <summary>
     /// Gets or sets the optional reply target metadata for chat messages.
     /// </summary>
     public JellyChatReplyTarget? ReplyTo { get; set; }
