@@ -36,7 +36,7 @@ Only one release workflow can run at a time.
 
 ## Release Notes
 
-The workflow writes the notes from the pull requests merged into `main` since the previous release. A stable release compares with the previous stable release, and a prerelease compares with the release just before it. The changelog input comes first, then one line per pull request, so write PR titles for people running JellyChat.
+The workflow writes the notes from the pull requests merged into `main` since the previous release. A stable release compares with the previous stable release, and a prerelease compares with the release just before it. The changelog input comes first, then how to install or update, then one line per pull request, so write PR titles for people running JellyChat.
 
 | PR | Section |
 | --- | --- |
@@ -48,7 +48,7 @@ The workflow writes the notes from the pull requests merged into `main` since th
 | Opened by Renovate or Dependabot | 📦 Dependencies, folded |
 | `chore`, `ci`, `build`, `test`, `refactor`, no type, or the areas `ci`, `deps`, `release` and `tooling` | 🧹 Maintenance, folded |
 
-Lines are sorted by area and end with the PR number and its author. Performance and Bug fixes fold when they have more than 15 lines. `release:` metadata PRs are left out. The notes end with ❤️ Contributors and a Full changelog link. After publication, you can edit the notes to add screenshots or upgrade steps.
+Lines are sorted by area and end with the PR number and its author. Performance and Bug fixes fold when they have more than 15 lines. `release:` metadata PRs are left out. The notes end with ❤️ Contributors and a Full changelog link. After publication, edit the notes to add a picture of the biggest change, and say who should update when it matters.
 
 ## 2. Merge the Release Metadata PR
 

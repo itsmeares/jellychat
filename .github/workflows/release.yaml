@@ -232,7 +232,7 @@ jobs:
             const previous = releases.find(release => !release.draft && (!stable || !release.prerelease));
             const pulls = previous ? await collectPulls({ github, owner, repo, base: previous.tag_name, head: process.env.RELEASE_COMMIT }) : [];
             const compareUrl = previous ? `https://github.com/${owner}/${repo}/compare/${previous.tag_name}...${process.env.TAG_NAME}` : '';
-            fs.writeFileSync('/tmp/jellychat-release-notes.md', buildReleaseNotes({ summary: process.env.CHANGELOG_INPUT, pulls, compareUrl }));
+            fs.writeFileSync('/tmp/jellychat-release-notes.md', buildReleaseNotes({ version: process.env.RELEASE_VERSION, summary: process.env.CHANGELOG_INPUT, pulls, compareUrl }));
 
       - name: Create draft release
         env:

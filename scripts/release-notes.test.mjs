@@ -12,6 +12,7 @@ const pull = (number, title, author = "itsmeares", labels = []) => ({
 test("groups pull requests by title prefix", () => {
   const fixes = Array.from({ length: 16 }, (_, index) => pull(100 + index, `fix: bug ${index}`));
   const notes = buildReleaseNotes({
+    version: "3.0.0",
     summary: "JellyChat 3.0 is a rewrite.",
     compareUrl: "https://github.com/itsmeares/jellychat/compare/v2.1.4...v3.0.0",
     pulls: [
@@ -28,7 +29,7 @@ test("groups pull requests by title prefix", () => {
 
   assert.match(
     notes,
-    /^JellyChat 3\.0 is a rewrite\.\n\n## ✨ New features\n\n- \*\*ui:\*\* Themes and layouts \(#45, @itsmeares\)\n/,
+    /^# 🚀 JellyChat 3\.0\.0\n\nJellyChat 3\.0 is a rewrite\.\n\n## 📥 Install or update\n\n[^#]+#install[^#]+## ✨ New features\n\n- \*\*ui:\*\* Themes and layouts \(#45, @itsmeares\)\n/,
   );
   assert.doesNotMatch(notes, /#44/);
   assert.match(notes, /## 🔒 Security\n\n- Keep header button in line \(#46, @friend\)/);
@@ -50,12 +51,15 @@ test("groups pull requests by title prefix", () => {
 
 test("keeps short bug fix lists open", () => {
   const notes = buildReleaseNotes({
+    version: "3.0.1",
     summary: "Fixes.",
     compareUrl: "",
     pulls: [pull(1, "fix: one")],
   });
-  assert.equal(
-    notes,
-    "Fixes.\n\n## 🐛 Bug fixes\n\n- One (#1, @itsmeares)\n\n## ❤️ Contributors\n\n@itsmeares\n",
+  assert.match(notes, /^# 🚀 JellyChat 3\.0\.1\n\nFixes\.\n\n## 📥 Install or update\n/);
+  assert.ok(
+    notes.endsWith(
+      "\n\n## 🐛 Bug fixes\n\n- One (#1, @itsmeares)\n\n## ❤️ Contributors\n\n@itsmeares\n",
+    ),
   );
 });
