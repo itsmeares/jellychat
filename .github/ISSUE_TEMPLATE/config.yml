@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Ask a question
+    url: https://github.com/itsmeares/jellychat/discussions
+    about: Get help with setup or share an idea that is not a clear request yet.
   - name: Contribution guide
     url: https://github.com/itsmeares/jellychat/blob/main/.github/CONTRIBUTING.md
     about: Read how to set up, test, and open a pull request.

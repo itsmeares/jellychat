@@ -18,7 +18,8 @@ JellyChat is a Jellyfin 12 plugin that adds chat to SyncPlay watch parties. A .N
 - `web-src/src/ui/` holds the React UI. `App.tsx` decides what shows, `Triggers.tsx` has the header button, `Dock.tsx` and `Floating.tsx` are the two layouts.
 - `web-src/src/theme/jellychat.css` holds all client styles. Theme colors are `--jc-*` variables.
 - `scripts/` holds the dev deploy, release notes and screenshot scripts.
-- `docs/` has development, release and troubleshooting notes.
+- `docs/` has the user guides (using JellyChat, server settings, install) and the development, release and troubleshooting notes. The README stays short and links to them.
+- `assets/screenshots/` holds the README pictures. They show the open film Sintel, so keep its credit in the README.
 
 ## Build and test
 

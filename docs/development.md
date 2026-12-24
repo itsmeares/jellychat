@@ -13,7 +13,7 @@ JellyChat is a .NET 10 Jellyfin server plugin with an injected React frontend fo
 - `scripts/deploy-dev.sh`: debug publish and copy into a Jellyfin plugin folder.
 - `scripts/release-notes.mjs`: release notes built from merged PR titles.
 - `scripts/screenshots.mjs`: hand-run screenshots against a throwaway Jellyfin.
-- `docs/`: project documentation for development, release, and troubleshooting.
+- `docs/`: user guides, and documentation for development, release, and troubleshooting.
 
 ## Frontend Build
 

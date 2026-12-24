@@ -38,9 +38,14 @@ export function isReleasePull(pull) {
   return parseTitle(pull.title).type === "release";
 }
 
-export function buildReleaseNotes({ summary, pulls, compareUrl }) {
+const updateSteps = `## 📥 Install or update
+
+- **New here?** [Install JellyChat](https://github.com/itsmeares/jellychat#install) from the Jellyfin plugin catalog.
+- **Already using it?** Jellyfin downloads the update by itself within a day. Restart Jellyfin, then reload your open tabs. To update now, run **Update Plugins** under **Dashboard > Scheduled Tasks** first.`;
+
+export function buildReleaseNotes({ version, summary, pulls, compareUrl }) {
   const kept = pulls.filter((pull) => !isReleasePull(pull));
-  const parts = [summary.trim()];
+  const parts = [`# 🚀 JellyChat ${version}`, summary.trim(), updateSteps];
   for (const section of sections) {
     const items = kept
       .filter((pull) => sectionOf(pull) === section.key)
