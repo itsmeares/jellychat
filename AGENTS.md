@@ -25,7 +25,7 @@ JellyChat is a Jellyfin 12 plugin that adds chat to SyncPlay watch parties. A .N
 ```bash
 cd web-src && npm ci && npm test && npm run build && cd ..
 node --test scripts/release-notes.test.mjs
-dotnet test Jellyfin.Plugin.JellyChat.sln -c Release
+dotnet test --solution Jellyfin.Plugin.JellyChat.sln -c Release
 ```
 
 Commit the rebuilt files in `Jellyfin.Plugin.JellyChat/Web/` with any change under `web-src/`.
@@ -34,7 +34,7 @@ If `dotnet` is not installed, run it in a container. The csproj runs `npm run bu
 
 ```bash
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src" -w /src \
-  mcr.microsoft.com/dotnet/sdk:10.0 dotnet test Jellyfin.Plugin.JellyChat.sln -c Release -p:SkipWebBuild=true
+  mcr.microsoft.com/dotnet/sdk:10.0 dotnet test --solution Jellyfin.Plugin.JellyChat.sln -c Release -p:SkipWebBuild=true
 ```
 
 ## Test in a real Jellyfin

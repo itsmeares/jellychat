@@ -263,7 +263,7 @@ it("shows the number of missed messages in the tab title, also when Jellyfin cha
 it("plays a sound only after someone turned it on", () => {
   const start = vi.fn();
   const node = () => ({ frequency: {}, gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (next: unknown) => next, start, stop() {} });
-  const audio = vi.fn(() => ({ currentTime: 0, resume: () => ({ then: (run: () => void) => { run(); return Promise.resolve(); } }), createOscillator: node, createGain: node }));
+  const audio = vi.fn(function () { return { currentTime: 0, resume: () => ({ then: (run: () => void) => { run(); return Promise.resolve(); } }), createOscillator: node, createGain: node }; });
   vi.stubGlobal("AudioContext", audio);
   hear("quiet", 1);
   expect(start).not.toHaveBeenCalled();

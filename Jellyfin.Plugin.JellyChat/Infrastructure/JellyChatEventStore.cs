@@ -205,9 +205,12 @@ public class JellyChatEventStore
                 JellyChatReactionUser[] users = active
                     ? [.. reaction.Users, user]
                     : [.. reaction.Users.Where(entry => entry.UserId != user.UserId)];
-                stored.Reactions = [.. stored.Reactions
-                    .Select(entry => ReferenceEquals(entry, reaction) ? new JellyChatReaction { Emoji = emoji, Users = users } : entry)
-                    .Where(static entry => entry.Users.Count > 0)];
+                stored.Reactions =
+                [
+                    .. stored.Reactions
+                        .Select(entry => ReferenceEquals(entry, reaction) ? new JellyChatReaction { Emoji = emoji, Users = users } : entry)
+                        .Where(static entry => entry.Users.Count > 0)
+                ];
             }
 
             message = StoreUpdateLocked(state, stored);

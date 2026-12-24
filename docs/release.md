@@ -57,6 +57,8 @@ Lines are sorted by area and end with the PR number and its author. Performance 
 3. Merge the PR.
 4. Verify the raw `main` manifest includes the new version.
 
+The plugin catalog has no test versions. Once this PR is merged, every server gets the new version, also when it is marked as a prerelease. For a test version, leave the PR open and install the ZIP by hand. When it is good, clear the prerelease mark and merge the PR.
+
 `RELEASE_PR_TOKEN` is optional. When it is absent, the workflow uses `GITHUB_TOKEN`, and GitHub may require a maintainer to approve the generated PR checks.
 
 ## Failure Recovery
@@ -76,6 +78,6 @@ npm ci
 npm run build
 cd ..
 node --test scripts/release-notes.test.mjs
-dotnet test Jellyfin.Plugin.JellyChat.sln -c Release
+dotnet test --solution Jellyfin.Plugin.JellyChat.sln -c Release
 git diff --check
 ```

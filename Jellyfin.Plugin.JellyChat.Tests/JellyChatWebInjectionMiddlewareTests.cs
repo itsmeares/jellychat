@@ -27,7 +27,8 @@ public sealed class JellyChatWebInjectionMiddlewareTests
 
         await middleware.InvokeAsync(context);
         body.Position = 0;
-        string html = await new StreamReader(body, Encoding.UTF8).ReadToEndAsync(TestContext.Current.CancellationToken);
+        using var reader = new StreamReader(body, Encoding.UTF8);
+        string html = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
 
         int baseStylesheet = html.IndexOf("jellychat.css", StringComparison.Ordinal);
         int appearanceStylesheet = html.IndexOf("appearance.css", StringComparison.Ordinal);

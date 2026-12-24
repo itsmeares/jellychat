@@ -61,11 +61,6 @@ public sealed class JellyChatAssetsController : ControllerBase
 
         if (!_assetProvider.TryOpenAsset(assetName, out var stream, out string contentType, out string resourceName) || stream is null)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("JellyChat asset {AssetName} could not be found in embedded resources.", assetName);
-            }
-
             return NotFound();
         }
 
@@ -75,7 +70,7 @@ public sealed class JellyChatAssetsController : ControllerBase
             : "no-cache";
         if (_logger.IsEnabled(LogLevel.Debug))
         {
-            _logger.LogDebug("Serving JellyChat asset {AssetName} from {ResourceName}.", assetName, resourceName);
+            _logger.LogDebug("Serving JellyChat asset {ResourceName}.", resourceName);
         }
 
         return File(stream, contentType);

@@ -16,7 +16,7 @@ export default defineConfig({
     emptyOutDir: false,
     cssCodeSplit: false,
     lib: {
-      entry: path.resolve(__dirname, "src/main.tsx"),
+      entry: path.resolve(import.meta.dirname, "src/main.tsx"),
       name: "JellyChat",
       formats: ["iife"],
       fileName: () => "jellychat.js",

@@ -5,9 +5,9 @@ JellyChat is a .NET 10 Jellyfin server plugin with an injected React frontend fo
 ## Repo Layout
 
 - `Jellyfin.Plugin.JellyChat/`: .NET plugin project, API controllers, plugin configuration, embedded web assets, and Jellyfin Web injection middleware.
-- `Jellyfin.Plugin.JellyChat/Api/`: room access, `/JellyChat/Events`, and `/JellyChat/Assets/*` APIs.
+- `Jellyfin.Plugin.JellyChat/Api/`: the HTTP routes listed under [Assets and API](#assets-and-api).
 - `Jellyfin.Plugin.JellyChat/Infrastructure/`: in-memory room state, authoritative SyncPlay resolution, asset provider, and web injection startup/middleware.
-- `Jellyfin.Plugin.JellyChat.Tests/`: room lifecycle, ownership, password, and access-control tests.
+- `Jellyfin.Plugin.JellyChat.Tests/`: .NET tests.
 - `Jellyfin.Plugin.JellyChat/Web/`: generated `jellychat.css` and `jellychat.js` served by the plugin.
 - `web-src/`: React/Vite/TypeScript source for the injected Jellyfin Web client.
 - `scripts/deploy-dev.sh`: debug publish and copy into a Jellyfin plugin folder.
@@ -109,20 +109,29 @@ Useful asset and API checks from an authenticated Jellyfin browser session:
 
 If Jellyfin runs under a base path, include that base path, for example `/jellyfin/JellyChat/Assets/jellychat.js`.
 
-## Frontend Assets And Event API
+## Assets and API
 
-JellyChat v0.5.0 and later do not use Jellyfin File Transformation. The plugin injects same-origin external asset tags into Jellyfin Web and serves the built files from:
+The plugin injects same-origin external asset tags into Jellyfin Web and serves the built files from:
 
 ```text
 GET /JellyChat/Assets/jellychat.css
 GET /JellyChat/Assets/jellychat.js
 ```
 
-Room activity uses the plugin-owned event API:
+The client keeps one long poll open for new events, the room and its members:
 
 ```text
-GET  /JellyChat/Events
-POST /JellyChat/Events
+GET /JellyChat/Sync
+```
+
+Messages use:
+
+```text
+GET    /JellyChat/Events
+POST   /JellyChat/Events
+PUT    /JellyChat/Events/{eventId}
+DELETE /JellyChat/Events/{eventId}
+PUT    /JellyChat/Events/{eventId}/Reaction
 ```
 
 Room metadata and password actions use:
