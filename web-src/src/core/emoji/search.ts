@@ -16,8 +16,10 @@ export function searchCatalog(catalog: EmojiCatalogItem[], query: string): Emoji
   }
   const score = (item: EmojiCatalogItem): number => {
     if (item.name === needle || item.aliases.includes(needle)) return 0;
-    if (item.name.startsWith(needle) || item.aliases.some((alias) => alias.startsWith(needle))) return 1;
-    if (item.name.includes(needle) || item.aliases.some((alias) => alias.includes(needle))) return 2;
+    if (item.name.startsWith(needle) || item.aliases.some((alias) => alias.startsWith(needle)))
+      return 1;
+    if (item.name.includes(needle) || item.aliases.some((alias) => alias.includes(needle)))
+      return 2;
     if (item.tags.some((tag) => tag.startsWith(needle))) return 3;
     return item.tags.some((tag) => tag.includes(needle)) ? 4 : 9;
   };

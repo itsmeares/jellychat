@@ -1,0 +1,39 @@
+name: '🏷️ Label Pull Requests'
+
+on:
+  pull_request:
+    types: [opened, edited, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: labels-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    # Pull requests from forks get a read-only token.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Label by Release Notes Section
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { sectionOf } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/release-notes.mjs`);
+            const names = { feat: 'enhancement', perf: 'performance', fix: 'bug', docs: 'documentation', deps: 'dependencies', chore: 'maintenance', security: 'security' };
+            const { number, title, user, labels } = context.payload.pull_request;
+            const current = labels.map(label => label.name);
+            const wanted = names[sectionOf({ title, author: user.login, labels: current })];
+            const issue = { owner: context.repo.owner, repo: context.repo.repo, issue_number: number };
+            for (const name of current.filter(name => name !== wanted && Object.values(names).includes(name))) {
+              await github.rest.issues.removeLabel({ ...issue, name });
+            }
+            await github.rest.issues.addLabels({ ...issue, labels: [wanted] });

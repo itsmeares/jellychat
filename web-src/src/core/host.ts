@@ -10,18 +10,27 @@ export function isVideoRoute(): boolean {
 
 /** The playback element only, never an embedded preview video on Home. */
 export function findVideo(): HTMLVideoElement | null {
-  return document.querySelector<HTMLVideoElement>(".videoPlayerContainer video, video.htmlvideoplayer");
+  return document.querySelector<HTMLVideoElement>(
+    ".videoPlayerContainer video, video.htmlvideoplayer",
+  );
 }
 
 export function portalTarget(): HTMLElement {
   const full = document.fullscreenElement as HTMLElement | null;
-  return full && full !== document.documentElement && full !== document.body && !(full instanceof HTMLVideoElement) ? full : document.body;
+  return full &&
+    full !== document.documentElement &&
+    full !== document.body &&
+    !(full instanceof HTMLVideoElement)
+    ? full
+    : document.body;
 }
 
 /** Jellyfin's SyncPlay button in the modern header, or in the header of its legacy and TV layouts. */
 export function syncPlayButton(): HTMLElement | null {
-  return document.querySelector<HTMLElement>('button[aria-controls="app-sync-play-menu"]')
-    || document.querySelector<HTMLElement>(".skinHeader .headerSyncButton");
+  return (
+    document.querySelector<HTMLElement>('button[aria-controls="app-sync-play-menu"]') ||
+    document.querySelector<HTMLElement>(".skinHeader .headerSyncButton")
+  );
 }
 
 export function isPhonePortrait(): boolean {

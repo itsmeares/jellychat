@@ -7,9 +7,13 @@ import { usePlayer, type PlayerState } from "../ui/player";
 
 it("follows Jellyfin's own player buttons instead of a timer", async () => {
   window.location.hash = "#/video";
-  document.body.innerHTML = '<div class="videoPlayerContainer"><video class="htmlvideoplayer"></video></div><div class="videoOsdBottom videoOsdBottom-maincontrols videoOsdBottom-hidden"></div>';
+  document.body.innerHTML =
+    '<div class="videoPlayerContainer"><video class="htmlvideoplayer"></video></div><div class="videoOsdBottom videoOsdBottom-maincontrols videoOsdBottom-hidden"></div>';
   let state: PlayerState | null = null;
-  function Probe() { state = usePlayer(); return null; }
+  function Probe() {
+    state = usePlayer();
+    return null;
+  }
   const root = createRoot(document.createElement("div"));
   try {
     flushSync(() => root.render(createElement(Probe)));

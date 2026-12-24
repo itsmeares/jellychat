@@ -1,4 +1,13 @@
-import type { EventReaction, Gif, PlaybackAction, ReplyTarget, RoomEvent, RoomInfo, ServerConfig, SyncResponse } from "./types";
+import type {
+  EventReaction,
+  Gif,
+  PlaybackAction,
+  ReplyTarget,
+  RoomEvent,
+  RoomInfo,
+  ServerConfig,
+  SyncResponse,
+} from "./types";
 
 type Bag = Record<string, unknown>;
 
@@ -57,7 +66,7 @@ function normalizeReply(value: unknown): ReplyTarget | null {
     userId: text(pick(source, "UserId")).trim(),
     userName: text(pick(source, "UserName")).trim() || "Someone",
     messagePreview,
-    createdAt: text(pick(source, "CreatedAt")).trim()
+    createdAt: text(pick(source, "CreatedAt")).trim(),
   };
 }
 
@@ -74,7 +83,10 @@ function normalizeReactions(value: unknown): EventReaction[] {
     const users = pick(bag(entry), "Users");
     return {
       emoji: text(pick(bag(entry), "Emoji")),
-      users: (Array.isArray(users) ? users : []).map((user) => ({ id: normalizeId(text(pick(bag(user), "UserId"))), name: text(pick(bag(user), "UserName")) || "Someone" }))
+      users: (Array.isArray(users) ? users : []).map((user) => ({
+        id: normalizeId(text(pick(bag(user), "UserId"))),
+        name: text(pick(bag(user), "UserName")) || "Someone",
+      })),
     };
   });
 }
@@ -96,12 +108,16 @@ export function normalizeEvent(value: unknown): RoomEvent {
     reactions: normalizeReactions(pick(source, "Reactions")),
     edited: bool(pick(source, "Edited"), false),
     deleted: bool(pick(source, "Deleted"), false),
-    playbackAction: oneOf<PlaybackAction | "">(action, ["start", "next", "play", "pause", "seek", ""], ""),
+    playbackAction: oneOf<PlaybackAction | "">(
+      action,
+      ["start", "next", "play", "pause", "seek", ""],
+      "",
+    ),
     toTicks: nullableNumber(pick(source, "ToPositionTicks")),
     positionSeconds: nullableNumber(pick(source, "PositionSeconds")),
     itemName: text(pick(source, "ItemName")),
     clientEventId: text(pick(source, "ClientEventId")),
-    isTyping: nullableBool(pick(source, "IsTyping"))
+    isTyping: nullableBool(pick(source, "IsTyping")),
   };
 }
 
@@ -118,11 +134,11 @@ export function normalizeRoom(value: unknown): RoomInfo {
       name: text(pick(person, "UserName")) || "Someone",
       owner: bool(pick(person, "IsOwner"), false),
       waiting: bool(pick(person, "Waiting"), false),
-      picture: text(pick(person, "PictureTag"))
+      picture: text(pick(person, "PictureTag")),
     })),
     passwordProtected: bool(pick(source, "PasswordProtected"), false),
     authorized: bool(pick(source, "Authorized"), false),
-    isOwner: bool(pick(source, "IsOwner"), false)
+    isOwner: bool(pick(source, "IsOwner"), false),
   };
 }
 
@@ -132,7 +148,7 @@ export function normalizeSync(value: unknown): SyncResponse {
   return {
     room: normalizeRoom(pick(source, "Room")),
     events: Array.isArray(events) ? events.map(normalizeEvent) : [],
-    roomVersion: text(pick(source, "RoomVersion"))
+    roomVersion: text(pick(source, "RoomVersion")),
   };
 }
 
@@ -146,7 +162,7 @@ export const defaultServerConfig: ServerConfig = {
   allowUserAppearance: true,
   customCorners: "soft",
   customGlass: false,
-  giphyApiKey: ""
+  giphyApiKey: "",
 };
 
 export function normalizeServerConfig(value: unknown): ServerConfig {
@@ -160,8 +176,12 @@ export function normalizeServerConfig(value: unknown): ServerConfig {
     autoHide: bool(pick(source, "AutoHide"), fallback.autoHide),
     shortcutEnabled: bool(pick(source, "ShortcutEnabled"), fallback.shortcutEnabled),
     allowUserAppearance: bool(pick(source, "AllowUserAppearance"), fallback.allowUserAppearance),
-    customCorners: oneOf(pick(source, "CustomCorners"), ["sharp", "soft", "pill"], fallback.customCorners),
+    customCorners: oneOf(
+      pick(source, "CustomCorners"),
+      ["sharp", "soft", "pill"],
+      fallback.customCorners,
+    ),
     customGlass: bool(pick(source, "CustomGlass"), fallback.customGlass),
-    giphyApiKey: text(pick(source, "GiphyApiKey"))
+    giphyApiKey: text(pick(source, "GiphyApiKey")),
   };
 }

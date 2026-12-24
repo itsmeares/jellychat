@@ -19,15 +19,24 @@ function start(): void {
   }
 
   const prefs = new PrefsStore();
-  const room = new RoomStore({ send: (event) => api.send(event), react: api.react, edit: api.edit, remove: api.remove, selfUserId: currentUserId });
+  const room = new RoomStore({
+    send: (event) => api.send(event),
+    react: api.react,
+    edit: api.edit,
+    remove: api.remove,
+    selfUserId: currentUserId,
+  });
   const loop = new SyncLoop({
     signedIn: isSignedIn,
     fetchSync: (query, signal) => api.sync(query, signal),
     onResponse: (response) => room.applySync(response),
-    cursor: () => ({ afterSequence: room.getState().lastSequence, roomVersion: room.getState().roomVersion }),
+    cursor: () => ({
+      afterSequence: room.getState().lastSequence,
+      roomVersion: room.getState().roomVersion,
+    }),
     // In a room a hidden tab still counts new messages.
     isHidden: () => document.hidden && !room.getState().room?.inGroup,
-    onOffline: (offline) => room.setOffline(offline)
+    onOffline: (offline) => room.setOffline(offline),
   });
 
   let loadedFor = "";
@@ -48,7 +57,9 @@ function start(): void {
   };
   watchSession();
   setInterval(watchSession, 2000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) loop.wake(); });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) loop.wake();
+  });
   window.addEventListener("online", () => loop.wake());
   window.addEventListener("offline", () => loop.wake());
   window.addEventListener("pagehide", () => void prefs.flush());
@@ -58,8 +69,17 @@ function start(): void {
     version: "3.0.0",
     debug: () => {
       const { room: info, lastSequence, roomVersion, items } = room.getState();
-      return { signedIn: isSignedIn(), userId: currentUserId(), room: info, lastSequence, roomVersion, timelineItems: items.length, prefs: prefs.getState().resolved, serverConfig: prefs.getState().server };
-    }
+      return {
+        signedIn: isSignedIn(),
+        userId: currentUserId(),
+        room: info,
+        lastSequence,
+        roomVersion,
+        timelineItems: items.length,
+        prefs: prefs.getState().resolved,
+        serverConfig: prefs.getState().server,
+      };
+    },
   };
 
   const host = document.createElement("div");
@@ -68,7 +88,7 @@ function start(): void {
   createRoot(host).render(
     <ServicesContext.Provider value={{ room, prefs }}>
       <App />
-    </ServicesContext.Provider>
+    </ServicesContext.Provider>,
   );
 }
 

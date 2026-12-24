@@ -43,6 +43,8 @@ Do not have an agent open a pull request, write public replies, or answer mainta
 ```bash
 cd web-src
 npm ci
+npm run format
+npm run check
 npm test
 npm run build
 cd ..

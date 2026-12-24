@@ -29,10 +29,14 @@ export function backoffMs(error: unknown, failures: number): number {
 function defaultSleep(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     const timer = setTimeout(resolve, ms);
-    signal.addEventListener("abort", () => {
-      clearTimeout(timer);
-      resolve();
-    }, { once: true });
+    signal.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      { once: true },
+    );
   });
 }
 
@@ -83,11 +87,21 @@ export class SyncLoop {
         }
         const cursor = this.deps.cursor();
         // The first answer, also after a lost connection, must come at once.
-        const hold = this.first || this.failures ? 0 : this.deps.holdSeconds ?? 25;
-        deadline = setTimeout(() => { timedOut = true; controller.abort(); }, (hold + 10) * 1000);
+        const hold = this.first || this.failures ? 0 : (this.deps.holdSeconds ?? 25);
+        deadline = setTimeout(
+          () => {
+            timedOut = true;
+            controller.abort();
+          },
+          (hold + 10) * 1000,
+        );
         const response = await this.deps.fetchSync(
-          { afterSequence: cursor.afterSequence, roomVersion: cursor.roomVersion, waitSeconds: hold },
-          controller.signal
+          {
+            afterSequence: cursor.afterSequence,
+            roomVersion: cursor.roomVersion,
+            waitSeconds: hold,
+          },
+          controller.signal,
         );
         this.first = false;
         this.failures = 0;

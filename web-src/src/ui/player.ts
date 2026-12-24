@@ -5,7 +5,11 @@ export type PlayerState = { onVideo: boolean; playing: boolean; controls: boolea
 
 /** Tracks whether a video is on screen, playing, and whether Jellyfin is showing its own player buttons. */
 export function usePlayer(): PlayerState {
-  const [state, setState] = useState<PlayerState>({ onVideo: false, playing: false, controls: false });
+  const [state, setState] = useState<PlayerState>({
+    onVideo: false,
+    playing: false,
+    controls: false,
+  });
 
   useEffect(() => {
     let bar: Element | null = null;
@@ -20,7 +24,13 @@ export function usePlayer(): PlayerState {
       const onVideo = !!video;
       const playing = !!video && !video.paused && !video.ended;
       const controls = !!bar && !bar.classList.contains("videoOsdBottom-hidden");
-      setState((previous) => previous.onVideo === onVideo && previous.playing === playing && previous.controls === controls ? previous : { onVideo, playing, controls });
+      setState((previous) =>
+        previous.onVideo === onVideo &&
+        previous.playing === playing &&
+        previous.controls === controls
+          ? previous
+          : { onVideo, playing, controls },
+      );
     };
     const observer = new MutationObserver(read);
     read();

@@ -49,7 +49,13 @@ export type Resolved = {
   side: Side;
 };
 
-export type Person = { id: string; name: string; owner: boolean; waiting: boolean; picture: string };
+export type Person = {
+  id: string;
+  name: string;
+  owner: boolean;
+  waiting: boolean;
+  picture: string;
+};
 
 export type RoomInfo = {
   inGroup: boolean;
@@ -130,7 +136,15 @@ export type PlaybackNotice = {
 };
 
 export type TimelineItem =
-  | { kind: "group"; key: string; userId: string; userName: string; mine: boolean; createdAt: string; messages: ChatMessage[] }
+  | {
+      kind: "group";
+      key: string;
+      userId: string;
+      userName: string;
+      mine: boolean;
+      createdAt: string;
+      messages: ChatMessage[];
+    }
   | { kind: "playback"; key: string; notice: PlaybackNotice }
   /** The line above the first unread message. */
   | { kind: "new"; key: string };

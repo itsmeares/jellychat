@@ -1,5 +1,11 @@
 import { api, currentUserId, request } from "./api";
-import { defaultUserPrefs, legacyUserPrefs, parseDevicePrefs, parseUserPrefs, resolveSettings } from "./settings";
+import {
+  defaultUserPrefs,
+  legacyUserPrefs,
+  parseDevicePrefs,
+  parseUserPrefs,
+  resolveSettings,
+} from "./settings";
 import { defaultServerConfig } from "./normalize";
 import type { DevicePrefs, Resolved, ServerConfig, UserPrefs } from "./types";
 
@@ -10,7 +16,13 @@ const deviceSideKey = "jellychat.drawerSide";
 const saveDelayMs = 500;
 const retryDelayMs = 5000;
 
-type PrefsState = { server: ServerConfig; user: UserPrefs; device: DevicePrefs; resolved: Resolved; loaded: boolean };
+type PrefsState = {
+  server: ServerConfig;
+  user: UserPrefs;
+  device: DevicePrefs;
+  resolved: Resolved;
+  loaded: boolean;
+};
 
 type DisplayPreferences = { CustomPrefs?: Record<string, string>; [key: string]: unknown };
 
@@ -35,7 +47,10 @@ export class PrefsStore {
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
-    const device = parseDevicePrefs(storage()?.getItem(deviceWidthKey) ?? null, storage()?.getItem(deviceSideKey) ?? null);
+    const device = parseDevicePrefs(
+      storage()?.getItem(deviceWidthKey) ?? null,
+      storage()?.getItem(deviceSideKey) ?? null,
+    );
     this.state = this.build(defaultServerConfig, defaultUserPrefs(), device, false);
   }
 
@@ -59,7 +74,9 @@ export class PrefsStore {
     }
     let user = this.readCache(userId) || defaultUserPrefs();
     try {
-      const remote = (await request(this.prefsPath(), { query: { userId, client: "jellychat" } })) as DisplayPreferences;
+      const remote = (await request(this.prefsPath(), {
+        query: { userId, client: "jellychat" },
+      })) as DisplayPreferences;
       if (this.userId !== userId) {
         return;
       }
@@ -111,7 +128,12 @@ export class PrefsStore {
   }
 
   resetUser(): void {
-    const keep = { sound: this.state.user.sound, quick: this.state.user.quick, favorites: this.state.user.favorites, recent: this.state.user.recent };
+    const keep = {
+      sound: this.state.user.sound,
+      quick: this.state.user.quick,
+      favorites: this.state.user.favorites,
+      recent: this.state.user.recent,
+    };
     this.updateUser({ ...defaultUserPrefs(), ...keep });
   }
 
@@ -160,10 +182,17 @@ export class PrefsStore {
       return;
     }
     const version = this.version;
-    const body: DisplayPreferences = { ...(this.remote || { Id: "jellychat", Client: "jellychat" }) };
-    body.CustomPrefs = { ...(body.CustomPrefs || {}), [customKey]: JSON.stringify(this.state.user) };
+    const body: DisplayPreferences = {
+      ...(this.remote || { Id: "jellychat", Client: "jellychat" }),
+    };
+    body.CustomPrefs = { ...body.CustomPrefs, [customKey]: JSON.stringify(this.state.user) };
     try {
-      await request(this.prefsPath(), { method: "POST", query: { userId: this.userId, client: "jellychat" }, body, keepalive });
+      await request(this.prefsPath(), {
+        method: "POST",
+        query: { userId: this.userId, client: "jellychat" },
+        body,
+        keepalive,
+      });
       this.remote = body;
       if (version === this.version) {
         this.dirty = false;
@@ -191,7 +220,12 @@ export class PrefsStore {
     }
   }
 
-  private build(server: ServerConfig, user: UserPrefs, device: DevicePrefs, loaded: boolean): PrefsState {
+  private build(
+    server: ServerConfig,
+    user: UserPrefs,
+    device: DevicePrefs,
+    loaded: boolean,
+  ): PrefsState {
     return { server, user, device, resolved: resolveSettings(server, user, device), loaded };
   }
 

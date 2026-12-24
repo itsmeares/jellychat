@@ -2,16 +2,25 @@ import { expect, it } from "vitest";
 import { mentionAt, splitText } from "../core/text";
 
 const names = ["maya", "Åsa Lindqvist", "Åsa", "x.y"];
-const kinds = (text: string) => splitText(text, names).filter((part) => part.kind !== "text").map((part) => part.kind + " " + part.text);
+const kinds = (text: string) =>
+  splitText(text, names)
+    .filter((part) => part.kind !== "text")
+    .map((part) => part.kind + " " + part.text);
 
 it("keeps every character of the message", () => {
   const text = "hey @maya, look (https://a.b/c_(d)) at 1:23:45!";
-  expect(splitText(text, names).map((part) => part.text).join("")).toBe(text);
+  expect(
+    splitText(text, names)
+      .map((part) => part.text)
+      .join(""),
+  ).toBe(text);
   expect(kinds(text)).toEqual(["mention @maya", "link https://a.b/c_(d)", "time 1:23:45"]);
 });
 
 it("only makes web addresses into links", () => {
-  expect(kinds("see https://a.b/x?t=1:23, http://c.d. javascript:alert(1) https:// xhttps://a.b")).toEqual(["link https://a.b/x?t=1:23", "link http://c.d"]);
+  expect(
+    kinds("see https://a.b/x?t=1:23, http://c.d. javascript:alert(1) https:// xhttps://a.b"),
+  ).toEqual(["link https://a.b/x?t=1:23", "link http://c.d"]);
 });
 
 it("does not take clock times, scores and versions for movie times", () => {
@@ -21,13 +30,20 @@ it("does not take clock times, scores and versions for movie times", () => {
 
 it("finds people by their full name, in any case", () => {
   expect(splitText("@MAYA", names)).toEqual([{ kind: "mention", text: "@MAYA", name: "maya" }]);
-  expect(kinds("@Åsa Lindqvist @Åsa @mayan me@maya @xzy @tomas")).toEqual(["mention @Åsa Lindqvist", "mention @Åsa"]);
+  expect(kinds("@Åsa Lindqvist @Åsa @mayan me@maya @xzy @tomas")).toEqual([
+    "mention @Åsa Lindqvist",
+    "mention @Åsa",
+  ]);
 });
 
 it("finds names with any sign in them", () => {
   for (const sign of "!#$%&'()*+,-./:;<=>?@[\\]^`{|}~") {
     const name = `Jean${sign}Luc`;
-    expect(splitText(`hi @${name} there`, [name])[1]).toEqual({ kind: "mention", text: "@" + name, name });
+    expect(splitText(`hi @${name} there`, [name])[1]).toEqual({
+      kind: "mention",
+      text: "@" + name,
+      name,
+    });
   }
 });
 

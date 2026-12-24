@@ -23,6 +23,10 @@ indent_size = 2
 [*.{csproj,xml}]
 indent_size = 2
 
+# Web code indentation
+[{web-src,scripts}/**]
+indent_size = 2
+
 ###############################
 # .NET Coding Conventions     #
 ###############################
