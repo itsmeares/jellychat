@@ -211,6 +211,8 @@ public sealed class JellyChatEventStoreTests
             ("second-session", SecondUserId),
             ("third-session", ThirdUserId),
             ("owner-rejoined", OwnerUserId));
+        Assert.True(store.ReconcileRoom(room, "second-session", SecondUserId).IsOwner);
+
         room = CreateRoom(groupId, ("third-session", ThirdUserId), ("owner-rejoined", OwnerUserId));
         Assert.True(store.ReconcileRoom(room, "third-session", ThirdUserId).IsOwner);
         Assert.False(store.ReconcileRoom(room, "owner-rejoined", OwnerUserId).IsOwner);

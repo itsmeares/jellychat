@@ -6,9 +6,9 @@ targetAbi: "12.0.0.0"
 framework: "net10.0"
 overview: "Chat for Jellyfin SyncPlay watch parties."
 description: >
-  Adds chat to Jellyfin web clients for SyncPlay sessions using a
-  plugin-owned in-memory event stream. It does not use Jellyfin toast chat
-  transport, an external WebSocket server, or additional network ports.
+  Chat with the people you watch with, right inside Jellyfin Web. Every SyncPlay
+  group gets its own room, beside the movie or on top of it. It needs no extra
+  server or port, and messages stay in memory only.
 category: "General"
 owner: "itsmeares"
 artifacts:

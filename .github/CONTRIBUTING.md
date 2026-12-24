@@ -47,7 +47,7 @@ npm test
 npm run build
 cd ..
 node --test scripts/release-notes.test.mjs
-dotnet test Jellyfin.Plugin.JellyChat.sln -c Release
+dotnet test --solution Jellyfin.Plugin.JellyChat.sln -c Release
 ```
 
 Commit the rebuilt `Jellyfin.Plugin.JellyChat/Web/jellychat.js` and `jellychat.css`. CI fails when they do not match the source.
