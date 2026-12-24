@@ -6,7 +6,16 @@ const widthDefault = 380;
 export const quickDefault = ["👍", "❤️", "😂", "😮", "🎉", "🔥"];
 
 export function defaultUserPrefs(): UserPrefs {
-  return { theme: "server", layout: null, autoHide: null, shortcut: true, sound: false, quick: [...quickDefault], favorites: [], recent: [] };
+  return {
+    theme: "server",
+    layout: null,
+    autoHide: null,
+    shortcut: true,
+    sound: false,
+    quick: [...quickDefault],
+    favorites: [],
+    recent: [],
+  };
 }
 
 export function defaultDevicePrefs(): DevicePrefs {
@@ -14,16 +23,26 @@ export function defaultDevicePrefs(): DevicePrefs {
 }
 
 export function clampWidth(value: number): number {
-  return Math.min(widthMax, Math.max(widthMin, Math.round(Number.isFinite(value) ? value : widthDefault)));
+  return Math.min(
+    widthMax,
+    Math.max(widthMin, Math.round(Number.isFinite(value) ? value : widthDefault)),
+  );
 }
 
-export function resolveSettings(server: ServerConfig, user: UserPrefs, device: DevicePrefs): Resolved {
+export function resolveSettings(
+  server: ServerConfig,
+  user: UserPrefs,
+  device: DevicePrefs,
+): Resolved {
   const locked = !server.allowUserAppearance;
   const theme = locked || user.theme === "server" ? server.theme : user.theme;
   const layout = (!locked && user.layout) || server.layout;
-  const look = theme === "custom"
-    ? { messageSide: server.messageSide, messageStyle: server.messageStyle }
-    : theme === "violet" ? { messageSide: "right", messageStyle: "bubbles" } as const : { messageSide: "left", messageStyle: "flat" } as const;
+  const look =
+    theme === "custom"
+      ? { messageSide: server.messageSide, messageStyle: server.messageStyle }
+      : theme === "violet"
+        ? ({ messageSide: "right", messageStyle: "bubbles" } as const)
+        : ({ messageSide: "left", messageStyle: "flat" } as const);
   return {
     theme,
     layout,
@@ -35,12 +54,19 @@ export function resolveSettings(server: ServerConfig, user: UserPrefs, device: D
     customCorners: server.customCorners,
     customGlass: server.customGlass,
     width: clampWidth(device.width),
-    side: device.side
+    side: device.side,
   };
 }
 
 function emojiList(value: unknown, limit: number): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item.length > 0 && item.length <= 16).slice(0, limit) : [];
+  return Array.isArray(value)
+    ? value
+        .filter(
+          (item): item is string =>
+            typeof item === "string" && item.length > 0 && item.length <= 16,
+        )
+        .slice(0, limit)
+    : [];
 }
 
 export function parseUserPrefs(raw: unknown): UserPrefs {
@@ -49,7 +75,8 @@ export function parseUserPrefs(raw: unknown): UserPrefs {
     return base;
   }
   const source = raw as Record<string, unknown>;
-  const pick = <T extends string>(value: unknown, allowed: readonly T[]): T | null => (allowed as readonly unknown[]).includes(value) ? (value as T) : null;
+  const pick = <T extends string>(value: unknown, allowed: readonly T[]): T | null =>
+    (allowed as readonly unknown[]).includes(value) ? (value as T) : null;
   const quick = emojiList(source.quick, 8);
   return {
     theme: pick(source.theme, ["server", "jellyfin", "violet"] as const) || "server",
@@ -59,13 +86,16 @@ export function parseUserPrefs(raw: unknown): UserPrefs {
     sound: source.sound === true,
     quick: quick.length ? quick : base.quick,
     favorites: emojiList(source.favorites, 40),
-    recent: emojiList(source.recent, 24)
+    recent: emojiList(source.recent, 24),
   };
 }
 
 export function parseDevicePrefs(rawWidth: string | null, rawSide: string | null): DevicePrefs {
   const width = Number(rawWidth);
-  return { width: rawWidth && Number.isFinite(width) ? clampWidth(width) : widthDefault, side: rawSide === "left" ? "left" : "right" };
+  return {
+    width: rawWidth && Number.isFinite(width) ? clampWidth(width) : widthDefault,
+    side: rawSide === "left" ? "left" : "right",
+  };
 }
 
 /** Read the 2.x localStorage keys once so existing users keep their emoji and width. */

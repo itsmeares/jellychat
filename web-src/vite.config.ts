@@ -6,10 +6,10 @@ export default defineConfig({
   test: { include: ["src/tests/**/*.test.ts"] },
   plugins: [react()],
   define: {
-    "process.env.NODE_ENV": JSON.stringify("production")
+    "process.env.NODE_ENV": JSON.stringify("production"),
   },
   resolve: {
-    conditions: ["production", "browser"]
+    conditions: ["production", "browser"],
   },
   build: {
     outDir: "../Jellyfin.Plugin.JellyChat/Web",
@@ -20,7 +20,7 @@ export default defineConfig({
       name: "JellyChat",
       formats: ["iife"],
       fileName: () => "jellychat.js",
-      cssFileName: "jellychat"
+      cssFileName: "jellychat",
     },
     rollupOptions: {
       output: {
@@ -31,8 +31,8 @@ export default defineConfig({
           }
 
           return "jellychat.[ext]";
-        }
-      }
-    }
-  }
+        },
+      },
+    },
+  },
 });

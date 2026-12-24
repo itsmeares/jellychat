@@ -10,7 +10,11 @@ export function Avatar({ id, name, small }: { id: string; name: string; small?: 
   const [broken, setBroken] = useState("");
   return (
     <i className={"jc-av" + (small ? " s" : "")} style={avatarStyle(name)} aria-hidden="true">
-      {tag && tag !== broken ? <img src={pictureUrl(id, tag)} alt="" onError={() => setBroken(tag)} /> : initials(name)}
+      {tag && tag !== broken ? (
+        <img src={pictureUrl(id, tag)} alt="" onError={() => setBroken(tag)} />
+      ) : (
+        initials(name)
+      )}
     </i>
   );
 }

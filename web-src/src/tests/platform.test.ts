@@ -25,7 +25,19 @@ describe("emoji search", () => {
 
 describe("normalizeServerConfig", () => {
   it("accepts server PascalCase and falls back on bad values", () => {
-    expect(normalizeServerConfig({ Theme: "Glass", Layout: "floating", MessageSide: "sideways", AllowUserAppearance: false })).toMatchObject({ theme: "jellyfin", layout: "floating", messageSide: "left", allowUserAppearance: false });
+    expect(
+      normalizeServerConfig({
+        Theme: "Glass",
+        Layout: "floating",
+        MessageSide: "sideways",
+        AllowUserAppearance: false,
+      }),
+    ).toMatchObject({
+      theme: "jellyfin",
+      layout: "floating",
+      messageSide: "left",
+      allowUserAppearance: false,
+    });
     expect(normalizeServerConfig({ Theme: "violet" }).theme).toBe("violet");
     expect(normalizeServerConfig(null).theme).toBe("jellyfin");
   });
@@ -41,7 +53,8 @@ describe("playback detection", () => {
 
   it("finds the player video on the video route", () => {
     window.location.hash = "#/video";
-    document.body.innerHTML = '<div class="videoPlayerContainer"><video class="htmlvideoplayer"></video></div>';
+    document.body.innerHTML =
+      '<div class="videoPlayerContainer"><video class="htmlvideoplayer"></video></div>';
     expect(findVideo()).not.toBeNull();
     expect(isVideoRoute()).toBe(true);
   });

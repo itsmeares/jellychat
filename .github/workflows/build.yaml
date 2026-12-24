@@ -29,6 +29,10 @@ jobs:
         working-directory: web-src
         run: npm ci
 
+      - name: Check Code Style
+        working-directory: web-src
+        run: npm run check
+
       - name: Test Frontend
         working-directory: web-src
         run: npm test

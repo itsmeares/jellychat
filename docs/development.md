@@ -83,6 +83,7 @@ Build checks:
 
 ```bash
 cd web-src
+npm run check
 npm test
 npm run build
 cd ..

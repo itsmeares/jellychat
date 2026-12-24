@@ -5,7 +5,14 @@ import type { Side } from "../core/types";
 import { Panel } from "./Panel";
 import { useServices } from "./context";
 
-type Props = { open: boolean; side: Side; width: number; glass: boolean; inset: boolean; onClose: () => void };
+type Props = {
+  open: boolean;
+  side: Side;
+  width: number;
+  glass: boolean;
+  inset: boolean;
+  onClose: () => void;
+};
 
 const insetGap = 12;
 
@@ -64,7 +71,16 @@ export function Dock({ open, side, width, glass, inset, onClose }: Props) {
       aria-label="JellyChat"
       style={{ ["--jc-w" as string]: shown + "px" }}
     >
-      <div className="jc-resize" role="separator" aria-orientation="vertical" aria-label="Resize chat" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
+      <div
+        className="jc-resize"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize chat"
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+      />
       {open && <Panel onClose={onClose} autoFocus />}
     </aside>
   );

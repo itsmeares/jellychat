@@ -11,7 +11,19 @@ import type { RoomInfo } from "../core/types";
 import { App } from "../ui/App";
 import { ServicesContext } from "../ui/context";
 
-const info: RoomInfo = { inGroup: true, groupId: "g", groupName: "Night", sessionId: "s", people: [{ id: "me", name: "maya", owner: true, waiting: false, picture: "" }, { id: "bob", name: "Bob", owner: false, waiting: false, picture: "" }], passwordProtected: false, authorized: true, isOwner: false };
+const info: RoomInfo = {
+  inGroup: true,
+  groupId: "g",
+  groupName: "Night",
+  sessionId: "s",
+  people: [
+    { id: "me", name: "maya", owner: true, waiting: false, picture: "" },
+    { id: "bob", name: "Bob", owner: false, waiting: false, picture: "" },
+  ],
+  passwordProtected: false,
+  authorized: true,
+  isOwner: false,
+};
 let room: RoomStore;
 const react = vi.fn();
 const edit = vi.fn();
@@ -20,23 +32,41 @@ let prefs: PrefsStore;
 let root: Root;
 const reachedJellyfin = vi.fn();
 
-const find = <T extends HTMLElement>(selector: string) => document.querySelector<T>(".jc " + selector);
+const find = <T extends HTMLElement>(selector: string) =>
+  document.querySelector<T>(".jc " + selector);
 const field = () => find<HTMLInputElement>('[aria-label="Message"]')!;
 const click = (selector: string) => flushSync(() => find(selector)!.click());
-const press = (target: Element, key: string) => flushSync(() => target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })));
+const press = (target: Element, key: string) =>
+  flushSync(() =>
+    target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })),
+  );
 function type(input: HTMLInputElement, value: string) {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
   flushSync(() => input.dispatchEvent(new Event("input", { bubbles: true })));
 }
 
 beforeEach(() => {
-  vi.stubGlobal("ApiClient", { serverAddress: () => "", accessToken: () => "t", getCurrentUserId: () => "me" });
+  vi.stubGlobal("ApiClient", {
+    serverAddress: () => "",
+    accessToken: () => "t",
+    getCurrentUserId: () => "me",
+  });
   vi.stubGlobal("matchMedia", () => Object.assign(new EventTarget(), { matches: false }));
-  room = new RoomStore({ send: vi.fn().mockResolvedValue({}), react, edit, remove, selfUserId: () => "me" });
+  room = new RoomStore({
+    send: vi.fn().mockResolvedValue({}),
+    react,
+    edit,
+    remove,
+    selfUserId: () => "me",
+  });
   room.applySync({ room: info, roomVersion: "v", events: [] });
   prefs = new PrefsStore();
   root = createRoot(document.createElement("div"));
-  flushSync(() => root.render(createElement(ServicesContext.Provider, { value: { room, prefs } }, createElement(App))));
+  flushSync(() =>
+    root.render(
+      createElement(ServicesContext.Provider, { value: { room, prefs } }, createElement(App)),
+    ),
+  );
   document.addEventListener("keydown", reachedJellyfin);
   press(document.body, "c");
   reachedJellyfin.mockClear();
@@ -83,7 +113,9 @@ it("puts an emoji where the cursor is", async () => {
   type(field(), "hello world");
   field().setSelectionRange(5, 5);
   click('[aria-label="Emoji"]');
-  const emoji = await vi.waitFor(() => find(".jc-pop .grid button") ?? Promise.reject(new Error("no emoji yet")));
+  const emoji = await vi.waitFor(
+    () => find(".jc-pop .grid button") ?? Promise.reject(new Error("no emoji yet")),
+  );
   flushSync(() => emoji.click());
   expect(field().value).toBe("hello" + emoji.textContent + " world");
   expect(field().selectionStart).toBe(5 + emoji.textContent!.length);
@@ -99,7 +131,7 @@ it("says when the connection is lost", () => {
 it.each([
   [new ApiError(403, ""), "not right"],
   [new ApiError(429, ""), "Too many wrong passwords"],
-  [new TypeError("Failed to fetch"), "Could not reach the server"]
+  [new TypeError("Failed to fetch"), "Could not reach the server"],
 ])("explains why a room did not unlock: %s", async (failure, expected) => {
   vi.spyOn(api, "unlock").mockRejectedValue(failure);
   flushSync(() => room.setRoom({ ...info, passwordProtected: true, authorized: false }));
@@ -117,7 +149,27 @@ it("closes only the emoji picker on Escape in settings", () => {
 });
 
 function hear(text: string, sequence: number) {
-  const event = { id: "e" + sequence, sequence, type: "chat.message", userId: "bob", userName: "Bob", createdAt: new Date().toISOString(), text, gif: null, replyTo: null, emoji: "", reactions: [], edited: false, deleted: false, playbackAction: "" as const, toTicks: null, positionSeconds: null, itemName: "", clientEventId: "", isTyping: null };
+  const event = {
+    id: "e" + sequence,
+    sequence,
+    type: "chat.message",
+    userId: "bob",
+    userName: "Bob",
+    createdAt: new Date().toISOString(),
+    text,
+    gif: null,
+    replyTo: null,
+    emoji: "",
+    reactions: [],
+    edited: false,
+    deleted: false,
+    playbackAction: "" as const,
+    toTicks: null,
+    positionSeconds: null,
+    itemName: "",
+    clientEventId: "",
+    isTyping: null,
+  };
   flushSync(() => room.applySync({ room: info, roomVersion: "v", events: [event] }));
 }
 
@@ -142,10 +194,20 @@ it("puts new messages on the movie in the floating layout, and opens chat from t
 
 it("takes the message of the last room off the screen in a new room", async () => {
   press(field(), "Escape");
-  const event = normalizeEvent({ Id: "e1", Sequence: 1, Type: "chat.message", UserId: "bob", UserName: "Bob", CreatedAtUtc: new Date().toISOString(), Text: "hi there" });
+  const event = normalizeEvent({
+    Id: "e1",
+    Sequence: 1,
+    Type: "chat.message",
+    UserId: "bob",
+    UserName: "Bob",
+    CreatedAtUtc: new Date().toISOString(),
+    Text: "hi there",
+  });
   flushSync(() => room.applySync({ room: info, roomVersion: "v", events: [event] }));
   expect(find(".jc-toast")?.textContent).toContain("hi there");
-  flushSync(() => room.applySync({ room: { ...info, groupId: "g2" }, roomVersion: "w", events: [] }));
+  flushSync(() =>
+    room.applySync({ room: { ...info, groupId: "g2" }, roomVersion: "w", events: [] }),
+  );
   await vi.waitFor(() => expect(find(".jc-toast")).toBeNull());
 });
 
@@ -162,7 +224,12 @@ it("opens the emoji picker for one message and puts the emoji there", () => {
   flushSync(() => prefs.updateUser({ layout: "docked" }));
   if (!find(".jc-head")) click(".jc-hbtn");
   hear("nice shot", 1);
-  react.mockResolvedValue({ id: "e1", sequence: 2, text: "nice shot", reactions: [{ emoji: "👍", users: [{ id: "me", name: "maya" }] }] });
+  react.mockResolvedValue({
+    id: "e1",
+    sequence: 2,
+    text: "nice shot",
+    reactions: [{ emoji: "👍", users: [{ id: "me", name: "maya" }] }],
+  });
   click('.jc-tb [aria-label="React"]');
   expect(find(".jc-chip")?.textContent).toContain("Reacting to Bob: nice shot");
   click('.jc-pop [aria-label="React 👍"]');
@@ -172,7 +239,13 @@ it("opens the emoji picker for one message and puts the emoji there", () => {
 });
 
 function people(change: Partial<RoomInfo["people"][number]>) {
-  flushSync(() => room.applySync({ room: { ...info, people: [info.people[0], { ...info.people[1], ...change }] }, roomVersion: "v", events: [] }));
+  flushSync(() =>
+    room.applySync({
+      room: { ...info, people: [info.people[0], { ...info.people[1], ...change }] },
+      roomVersion: "v",
+      events: [],
+    }),
+  );
 }
 
 it("says who the room waits for, but not during a normal short pause", () => {
@@ -200,7 +273,9 @@ it("lists who is here, with their picture and the room owner", () => {
 it("asks once before deleting, and only offers it for my messages or to the room owner", () => {
   hear("not mine", 1);
   expect(find('.jc-tb [aria-label="Delete"]')).toBeNull();
-  flushSync(() => room.applySync({ room: { ...info, isOwner: true }, roomVersion: "v", events: [] }));
+  flushSync(() =>
+    room.applySync({ room: { ...info, isOwner: true }, roomVersion: "v", events: [] }),
+  );
   expect(find('.jc-tb [aria-label="Edit"]')).toBeNull();
   click('.jc-tb [aria-label="Delete"]');
   expect(remove).not.toHaveBeenCalled();
@@ -223,7 +298,9 @@ it("completes a name after @, and Escape closes only the list", () => {
 it("marks a message that calls me, and opens links in a new tab without saying where they came from", () => {
   hear("@maya see https://a.b/c", 1);
   expect(find(".jc-m.me .jc-at")?.textContent).toBe("@maya");
-  expect(find(".jc-m a")?.outerHTML).toBe('<a href="https://a.b/c" target="_blank" rel="noopener noreferrer">https://a.b/c</a>');
+  expect(find(".jc-m a")?.outerHTML).toBe(
+    '<a href="https://a.b/c" target="_blank" rel="noopener noreferrer">https://a.b/c</a>',
+  );
 });
 
 it("makes a movie time a button that moves the room, but only for a time inside the movie", () => {
@@ -236,7 +313,9 @@ it("makes a movie time a button that moves the room, but only for a time inside 
   press(field(), "Escape");
   press(document.body, "c");
   hear("the bit at 1:05, not 9:00", 1);
-  expect([...document.querySelectorAll(".jc-m .jc-time")].map((item) => item.textContent)).toEqual(["1:05"]);
+  expect([...document.querySelectorAll(".jc-m .jc-time")].map((item) => item.textContent)).toEqual([
+    "1:05",
+  ]);
   click(".jc-m .jc-time");
   expect(seek).toHaveBeenCalledWith(65);
   window.location.hash = "";
@@ -262,8 +341,31 @@ it("shows the number of missed messages in the tab title, also when Jellyfin cha
 
 it("plays a sound only after someone turned it on", () => {
   const start = vi.fn();
-  const node = () => ({ frequency: {}, gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (next: unknown) => next, start, stop() {} });
-  const audio = vi.fn(function () { return { currentTime: 0, resume: () => ({ then: (run: () => void) => { run(); return Promise.resolve(); } }), createOscillator: node, createGain: node }; });
+  const node = () => ({
+    frequency: {},
+    gain: {
+      setValueAtTime() {},
+      linearRampToValueAtTime() {},
+      exponentialRampToValueAtTime() {},
+    },
+    connect: (next: unknown) => next,
+    start,
+    stop() {},
+  });
+  const audio = vi.fn(function () {
+    return {
+      currentTime: 0,
+      resume: () => ({
+        // oxlint-disable-next-line unicorn/no-thenable -- plays the notes at once, so the test does not have to wait
+        then: (run: () => void) => {
+          run();
+          return Promise.resolve();
+        },
+      }),
+      createOscillator: node,
+      createGain: node,
+    };
+  });
   vi.stubGlobal("AudioContext", audio);
   hear("quiet", 1);
   expect(start).not.toHaveBeenCalled();
@@ -276,27 +378,60 @@ it("plays a sound only after someone turned it on", () => {
 it("offers GIFs only when the server has a key, and sends the one that was clicked", async () => {
   expect(find('[aria-label="GIF"]')).toBeNull();
   vi.spyOn(api, "config").mockResolvedValue({ ...prefs.getState().server, giphyApiKey: "k" });
-  const found = { data: [{ id: "a", title: "Wow GIF", images: { fixed_width: { url: "https://media1.giphy.com/a.gif", webp: "https://media1.giphy.com/a.webp?cid=1", width: "200", height: "100" } } }], meta: { status: 200, response_id: "r" } };
-  const fetched = vi.fn(async (url: string) => new Response(JSON.stringify(url.includes("giphy") ? found : {})));
+  const found = {
+    data: [
+      {
+        id: "a",
+        title: "Wow GIF",
+        images: {
+          fixed_width: {
+            url: "https://media1.giphy.com/a.gif",
+            webp: "https://media1.giphy.com/a.webp?cid=1",
+            width: "200",
+            height: "100",
+          },
+        },
+      },
+    ],
+    meta: { status: 200, response_id: "r" },
+  };
+  const fetched = vi.fn(
+    async (url: string) => new Response(JSON.stringify(url.includes("giphy") ? found : {})),
+  );
   vi.stubGlobal("fetch", fetched);
   await prefs.load();
   flushSync(() => undefined);
   const sendGif = vi.spyOn(room, "sendGif").mockResolvedValue();
   click('[aria-label="GIF"]');
-  const gif = await vi.waitFor(() => find('.jc-gifs [aria-label="Wow GIF"]') ?? Promise.reject(new Error("no GIF yet")));
-  expect(fetched.mock.calls.map(([url]) => url).filter((url) => url.includes("giphy"))).toEqual(["https://api.giphy.com/v1/gifs/trending?api_key=k&limit=24&rating=pg-13"]);
+  const gif = await vi.waitFor(
+    () => find('.jc-gifs [aria-label="Wow GIF"]') ?? Promise.reject(new Error("no GIF yet")),
+  );
+  expect(fetched.mock.calls.map(([url]) => url).filter((url) => url.includes("giphy"))).toEqual([
+    "https://api.giphy.com/v1/gifs/trending?api_key=k&limit=24&rating=pg-13",
+  ]);
   flushSync(() => gif.click());
-  expect(sendGif).toHaveBeenCalledWith({ id: "a", title: "Wow GIF", url: "https://media1.giphy.com/a.webp?cid=1", width: 200, height: 100 });
+  expect(sendGif).toHaveBeenCalledWith({
+    id: "a",
+    title: "Wow GIF",
+    url: "https://media1.giphy.com/a.webp?cid=1",
+    width: 200,
+    height: 100,
+  });
   expect(find(".jc-gifs")).toBeNull();
 });
 
 it("says when the GIF searches of this hour are used up", async () => {
   vi.spyOn(api, "config").mockResolvedValue({ ...prefs.getState().server, giphyApiKey: "k" });
-  vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response("{}", { status: url.includes("giphy") ? 429 : 200 })));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => new Response("{}", { status: url.includes("giphy") ? 429 : 200 })),
+  );
   await prefs.load();
   flushSync(() => undefined);
   click('[aria-label="GIF"]');
-  await vi.waitFor(() => expect(find(".jc-pop .none")?.textContent).toContain("used up its GIF searches"));
+  await vi.waitFor(() =>
+    expect(find(".jc-pop .none")?.textContent).toContain("used up its GIF searches"),
+  );
 });
 
 it("takes a deleted message off the movie", () => {
@@ -304,7 +439,13 @@ it("takes a deleted message off the movie", () => {
   flushSync(() => field() && press(field(), "Escape"));
   hear("spoiler", 1);
   expect(find(".jc-line")).not.toBeNull();
-  const gone = { ...room["events"][0], sequence: 2, type: "message.update", text: "", deleted: true };
+  const gone = {
+    ...room["events"][0],
+    sequence: 2,
+    type: "message.update",
+    text: "",
+    deleted: true,
+  };
   flushSync(() => room.applySync({ room: info, roomVersion: "v", events: [gone] }));
   expect(find(".jc-line")).toBeNull();
 });

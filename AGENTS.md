@@ -23,10 +23,12 @@ JellyChat is a Jellyfin 12 plugin that adds chat to SyncPlay watch parties. A .N
 ## Build and test
 
 ```bash
-cd web-src && npm ci && npm test && npm run build && cd ..
+cd web-src && npm ci && npm run check && npm test && npm run build && cd ..
 node --test scripts/release-notes.test.mjs
 dotnet test --solution Jellyfin.Plugin.JellyChat.sln -c Release
 ```
+
+`npm run check` checks the formatting and common mistakes in `web-src/` and `scripts/`. `npm run format` fixes the formatting.
 
 Commit the rebuilt files in `Jellyfin.Plugin.JellyChat/Web/` with any change under `web-src/`.
 

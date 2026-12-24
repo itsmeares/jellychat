@@ -3,11 +3,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const calls: Array<{ method: string; body?: { CustomPrefs?: Record<string, string> } }> = [];
 let failGet = 0;
-const stored = { Id: "x", CustomPrefs: { "jellychat.prefs.v3": JSON.stringify({ quick: ["🔥"], favorites: ["🎉"] }), other: "keep" } };
+const stored = {
+  Id: "x",
+  CustomPrefs: {
+    "jellychat.prefs.v3": JSON.stringify({ quick: ["🔥"], favorites: ["🎉"] }),
+    other: "keep",
+  },
+};
 
 vi.mock("../core/api", () => ({
   currentUserId: () => "u1",
-  api: { config: async () => { throw new Error("no config"); } },
+  api: {
+    config: async () => {
+      throw new Error("no config");
+    },
+  },
   request: async (_path: string, options: { method?: string; body?: never } = {}) => {
     const method = options.method || "GET";
     calls.push({ method, body: options.body });
@@ -16,7 +26,7 @@ vi.mock("../core/api", () => ({
       return JSON.parse(JSON.stringify(stored));
     }
     return null;
-  }
+  },
 }));
 
 const { PrefsStore } = await import("../core/prefs");
@@ -24,7 +34,11 @@ const { PrefsStore } = await import("../core/prefs");
 const memory = new Map<string, string>();
 Object.defineProperty(window, "localStorage", {
   configurable: true,
-  value: { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => void memory.set(key, value), removeItem: (key: string) => void memory.delete(key) }
+  value: {
+    getItem: (key: string) => memory.get(key) ?? null,
+    setItem: (key: string, value: string) => void memory.set(key, value),
+    removeItem: (key: string) => void memory.delete(key),
+  },
 });
 
 beforeEach(() => {

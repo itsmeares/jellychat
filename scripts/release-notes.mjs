@@ -7,7 +7,7 @@ const sections = [
   { key: "security", title: "🔒 Security" },
   { key: "docs", title: "📖 Documentation", folded: true },
   { key: "deps", title: "📦 Dependencies", folded: true },
-  { key: "chore", title: "🧹 Maintenance", folded: true }
+  { key: "chore", title: "🧹 Maintenance", folded: true },
 ];
 
 const dependencyBots = new Set(["renovate[bot]", "dependabot[bot]"]);
@@ -44,29 +44,51 @@ export function buildReleaseNotes({ summary, pulls, compareUrl }) {
   for (const section of sections) {
     const items = kept
       .filter((pull) => sectionOf(pull) === section.key)
-      .sort((a, b) => parseTitle(a.title).area.localeCompare(parseTitle(b.title).area) || a.number - b.number)
+      .sort(
+        (a, b) =>
+          parseTitle(a.title).area.localeCompare(parseTitle(b.title).area) || a.number - b.number,
+      )
       .map(line);
     if (!items.length) continue;
-    const fold = section.folded || (section.foldOver !== undefined && items.length > section.foldOver);
-    parts.push(fold
-      ? `<details>\n<summary>${section.title} (${items.length})</summary>\n\n${items.join("\n")}\n\n</details>`
-      : `## ${section.title}\n\n${items.join("\n")}`);
+    const fold =
+      section.folded || (section.foldOver !== undefined && items.length > section.foldOver);
+    parts.push(
+      fold
+        ? `<details>\n<summary>${section.title} (${items.length})</summary>\n\n${items.join("\n")}\n\n</details>`
+        : `## ${section.title}\n\n${items.join("\n")}`,
+    );
   }
-  const people = [...new Set(kept.map((pull) => pull.author).filter((author) => !author.endsWith("[bot]")))];
-  if (people.length) parts.push(`## ❤️ Contributors\n\n${people.map((author) => `@${author}`).join(" ")}`);
+  const people = [
+    ...new Set(kept.map((pull) => pull.author).filter((author) => !author.endsWith("[bot]"))),
+  ];
+  if (people.length)
+    parts.push(`## ❤️ Contributors\n\n${people.map((author) => `@${author}`).join(" ")}`);
   if (compareUrl) parts.push(`[Full changelog](${compareUrl})`);
   return parts.join("\n\n") + "\n";
 }
 
 // Collects merged pull requests between the previous release and the release commit, through the github-script client.
 export async function collectPulls({ github, owner, repo, base, head }) {
-  const comparison = await github.paginate(github.rest.repos.compareCommitsWithBasehead, { owner, repo, basehead: `${base}...${head}`, per_page: 100 }, (response) => response.data.commits);
+  const comparison = await github.paginate(
+    github.rest.repos.compareCommitsWithBasehead,
+    { owner, repo, basehead: `${base}...${head}`, per_page: 100 },
+    (response) => response.data.commits,
+  );
   const pulls = new Map();
   for (const commit of comparison) {
-    const { data } = await github.rest.repos.listPullRequestsAssociatedWithCommit({ owner, repo, commit_sha: commit.sha });
+    const { data } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+      owner,
+      repo,
+      commit_sha: commit.sha,
+    });
     for (const pull of data) {
       if (!pull.merged_at || pull.base.ref !== "main" || pulls.has(pull.number)) continue;
-      pulls.set(pull.number, { number: pull.number, title: pull.title, author: pull.user?.login ?? "ghost", labels: pull.labels.map((label) => label.name) });
+      pulls.set(pull.number, {
+        number: pull.number,
+        title: pull.title,
+        author: pull.user?.login ?? "ghost",
+        labels: pull.labels.map((label) => label.name),
+      });
     }
   }
   return [...pulls.values()].sort((a, b) => a.number - b.number);

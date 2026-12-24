@@ -6,11 +6,17 @@ import { expect, it, vi } from "vitest";
 import { HeaderButton, useHeaderSlot } from "../ui/Triggers";
 
 function Header() {
-  return createElement(HeaderButton, { ...useHeaderSlot(true), unread: 0, open: false, onClick: () => {} });
+  return createElement(HeaderButton, {
+    ...useHeaderSlot(true),
+    unread: 0,
+    open: false,
+    onClick: () => {},
+  });
 }
 
 it("styles the header button like the SyncPlay button and shows a Jellyfin-style tooltip", async () => {
-  document.body.innerHTML = '<div id="bar"><button aria-controls="app-sync-play-menu" class="MuiButtonBase-root MuiIconButton-root css-abc Mui-focusVisible"><svg class="MuiSvgIcon-root css-def"></svg></button></div>';
+  document.body.innerHTML =
+    '<div id="bar"><button aria-controls="app-sync-play-menu" class="MuiButtonBase-root MuiIconButton-root css-abc Mui-focusVisible"><svg class="MuiSvgIcon-root css-def"></svg></button></div>';
   const root = createRoot(document.createElement("div"));
   try {
     flushSync(() => root.render(createElement(Header)));
@@ -23,7 +29,9 @@ it("styles the header button like the SyncPlay button and shows a Jellyfin-style
     expect(button.className).toBe("MuiButtonBase-root MuiIconButton-root css-abc jc-hbtn");
     expect(button.querySelector("svg")?.getAttribute("class")).toBe("MuiSvgIcon-root css-def");
     expect(button.title).toBe("");
-    expect(button.parentElement?.nextElementSibling?.getAttribute("aria-controls")).toBe("app-sync-play-menu");
+    expect(button.parentElement?.nextElementSibling?.getAttribute("aria-controls")).toBe(
+      "app-sync-play-menu",
+    );
 
     flushSync(() => button.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })));
     flushSync(() => vi.advanceTimersByTime(100));
@@ -39,7 +47,8 @@ it("styles the header button like the SyncPlay button and shows a Jellyfin-style
 });
 
 it("joins the legacy header with Jellyfin's icon font and hides with the SyncPlay button", async () => {
-  document.body.innerHTML = '<div class="skinHeader"><button class="headerSyncButton syncButton headerButton paper-icon-button-light"><span class="material-icons groups"></span></button></div>';
+  document.body.innerHTML =
+    '<div class="skinHeader"><button class="headerSyncButton syncButton headerButton paper-icon-button-light"><span class="material-icons groups"></span></button></div>';
   const root = createRoot(document.createElement("div"));
   try {
     flushSync(() => root.render(createElement(Header)));

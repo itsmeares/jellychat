@@ -1,4 +1,10 @@
-import { normalizeEvent, normalizeId, normalizeRoom, normalizeServerConfig, normalizeSync } from "./normalize";
+import {
+  normalizeEvent,
+  normalizeId,
+  normalizeRoom,
+  normalizeServerConfig,
+  normalizeSync,
+} from "./normalize";
 import type { Gif, RoomEvent, RoomInfo, ServerConfig, SyncResponse } from "./types";
 
 /** The slice of Jellyfin Web's global ApiClient this plugin uses. */
@@ -47,14 +53,18 @@ export function pictureUrl(userId: string, tag: string): string {
 }
 
 function authorizationHeader(client: JellyfinApiClient): string {
-  const part = (key: string, value: string | undefined) => key + '="' + (value ?? "").replace(/"/g, "") + '"';
-  return "MediaBrowser " + [
-    part("Client", client.appName?.() || "Jellyfin Web"),
-    part("Device", client.deviceName?.() || "Browser"),
-    part("DeviceId", client.deviceId?.() || ""),
-    part("Version", client.appVersion?.() || "0"),
-    part("Token", client.accessToken() || "")
-  ].join(", ");
+  const part = (key: string, value: string | undefined) =>
+    key + '="' + (value ?? "").replace(/"/g, "") + '"';
+  return (
+    "MediaBrowser " +
+    [
+      part("Client", client.appName?.() || "Jellyfin Web"),
+      part("Device", client.deviceName?.() || "Browser"),
+      part("DeviceId", client.deviceId?.() || ""),
+      part("Version", client.appVersion?.() || "0"),
+      part("Token", client.accessToken() || ""),
+    ].join(", ")
+  );
 }
 
 type RequestOptions = {
@@ -78,7 +88,10 @@ export async function request(path: string, options: RequestOptions = {}): Promi
     }
   });
 
-  const headers: Record<string, string> = { Authorization: authorizationHeader(client), Accept: "application/json" };
+  const headers: Record<string, string> = {
+    Authorization: authorizationHeader(client),
+    Accept: "application/json",
+  };
   if (options.body !== undefined) {
     headers["Content-Type"] = "application/json";
   }
@@ -89,11 +102,14 @@ export async function request(path: string, options: RequestOptions = {}): Promi
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     signal: options.signal,
     keepalive: options.keepalive,
-    cache: "no-store"
+    cache: "no-store",
   });
 
   if (!response.ok) {
-    throw new ApiError(response.status, (await response.text().catch(() => "")) || response.statusText);
+    throw new ApiError(
+      response.status,
+      (await response.text().catch(() => "")) || response.statusText,
+    );
   }
   if (response.status === 204) {
     return null;
@@ -110,7 +126,13 @@ export type EventRequest = {
   clientEventId?: string;
   text?: string;
   gif?: Gif;
-  replyTo?: { eventId: string; userId: string; userName: string; messagePreview: string; createdAt: string };
+  replyTo?: {
+    eventId: string;
+    userId: string;
+    userName: string;
+    messagePreview: string;
+    createdAt: string;
+  };
   emoji?: string;
   isTyping?: boolean;
 };
@@ -123,28 +145,47 @@ export const api = {
     return normalizeEvent(await request("/JellyChat/Events", { method: "POST", body: event }));
   },
   async react(eventId: string, emoji: string, active: boolean): Promise<RoomEvent> {
-    return normalizeEvent(await request(`/JellyChat/Events/${encodeURIComponent(eventId)}/Reaction`, { method: "PUT", body: { emoji, active } }));
+    return normalizeEvent(
+      await request(`/JellyChat/Events/${encodeURIComponent(eventId)}/Reaction`, {
+        method: "PUT",
+        body: { emoji, active },
+      }),
+    );
   },
   async edit(eventId: string, text: string): Promise<RoomEvent> {
-    return normalizeEvent(await request(`/JellyChat/Events/${encodeURIComponent(eventId)}`, { method: "PUT", body: { text } }));
+    return normalizeEvent(
+      await request(`/JellyChat/Events/${encodeURIComponent(eventId)}`, {
+        method: "PUT",
+        body: { text },
+      }),
+    );
   },
   async remove(eventId: string): Promise<RoomEvent> {
-    return normalizeEvent(await request(`/JellyChat/Events/${encodeURIComponent(eventId)}`, { method: "DELETE" }));
+    return normalizeEvent(
+      await request(`/JellyChat/Events/${encodeURIComponent(eventId)}`, { method: "DELETE" }),
+    );
   },
   /** Jellyfin's own SyncPlay request, so the movie moves for everyone. */
   async seek(seconds: number): Promise<void> {
-    await request("/SyncPlay/Seek", { method: "POST", body: { PositionTicks: Math.round(seconds * 10_000_000) } });
+    await request("/SyncPlay/Seek", {
+      method: "POST",
+      body: { PositionTicks: Math.round(seconds * 10_000_000) },
+    });
   },
   async config(): Promise<ServerConfig> {
     return normalizeServerConfig(await request("/JellyChat/Config"));
   },
   async unlock(password: string): Promise<RoomInfo> {
-    return normalizeRoom(await request("/JellyChat/Room/Unlock", { method: "POST", body: { password } }));
+    return normalizeRoom(
+      await request("/JellyChat/Room/Unlock", { method: "POST", body: { password } }),
+    );
   },
   async setPassword(password: string): Promise<RoomInfo> {
-    return normalizeRoom(await request("/JellyChat/Room/Password", { method: "PUT", body: { password } }));
+    return normalizeRoom(
+      await request("/JellyChat/Room/Password", { method: "PUT", body: { password } }),
+    );
   },
   async disablePassword(): Promise<RoomInfo> {
     return normalizeRoom(await request("/JellyChat/Room/Password", { method: "DELETE" }));
-  }
+  },
 };

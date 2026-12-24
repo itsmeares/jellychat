@@ -3,7 +3,20 @@ import { ApiError } from "../core/api";
 import { SyncLoop, backoffMs } from "../core/sync";
 import type { SyncResponse } from "../core/types";
 
-const response = (inGroup: boolean): SyncResponse => ({ room: { inGroup, groupId: "g", groupName: "", sessionId: "", people: [], passwordProtected: false, authorized: true, isOwner: false }, events: [], roomVersion: "v" });
+const response = (inGroup: boolean): SyncResponse => ({
+  room: {
+    inGroup,
+    groupId: "g",
+    groupName: "",
+    sessionId: "",
+    people: [],
+    passwordProtected: false,
+    authorized: true,
+    isOwner: false,
+  },
+  events: [],
+  roomVersion: "v",
+});
 
 describe("backoffMs", () => {
   it("waits longer for auth errors and grows for other failures", () => {
@@ -23,9 +36,13 @@ describe("SyncLoop", () => {
       signedIn: () => true,
       isHidden: () => false,
       cursor: () => ({ afterSequence: 0, roomVersion: "" }),
-      fetchSync: async (query) => { queries.push(query.waitSeconds); if (queries.length === 3) loop.stop(); return response(true); },
+      fetchSync: async (query) => {
+        queries.push(query.waitSeconds);
+        if (queries.length === 3) loop.stop();
+        return response(true);
+      },
       onResponse: () => undefined,
-      sleep: async () => undefined
+      sleep: async () => undefined,
     });
     loop.start();
     await vi.waitFor(() => expect(queries).toHaveLength(3));
@@ -42,7 +59,9 @@ describe("SyncLoop", () => {
       cursor: () => ({ afterSequence: 0, roomVersion: "" }),
       fetchSync,
       onResponse: () => undefined,
-      sleep: async () => { if (++ticks > 3) loop.stop(); }
+      sleep: async () => {
+        if (++ticks > 3) loop.stop();
+      },
     });
     loop.start();
     await vi.waitFor(() => expect(ticks).toBeGreaterThan(3));
@@ -60,10 +79,21 @@ describe("SyncLoop", () => {
       signedIn: () => true,
       isHidden: () => false,
       cursor: () => ({ afterSequence: 0, roomVersion: "" }),
-      fetchSync: async (query) => { holds.push(query.waitSeconds); calls++; if (calls === 2 || calls === 3) throw new Error("down"); if (calls === 4) loop.stop(); return response(true); },
+      fetchSync: async (query) => {
+        holds.push(query.waitSeconds);
+        calls++;
+        if (calls === 2 || calls === 3) throw new Error("down");
+        if (calls === 4) loop.stop();
+        return response(true);
+      },
       onResponse: () => order.push("room"),
-      onOffline: (value) => { offline.push(value); order.push(value ? "lost" : "back"); },
-      sleep: async (ms) => { waits.push(ms); }
+      onOffline: (value) => {
+        offline.push(value);
+        order.push(value ? "lost" : "back");
+      },
+      sleep: async (ms) => {
+        waits.push(ms);
+      },
     });
     loop.start();
     await vi.waitFor(() => expect(calls).toBe(4));
@@ -82,9 +112,17 @@ describe("SyncLoop", () => {
       signedIn: () => true,
       isHidden: () => false,
       cursor: () => ({ afterSequence: 0, roomVersion: "" }),
-      fetchSync: (_query, signal) => { calls++; if (calls > 1) loop.stop(); return new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(new Error("aborted")))); },
+      fetchSync: (_query, signal) => {
+        calls++;
+        if (calls > 1) loop.stop();
+        return new Promise((_resolve, reject) =>
+          signal.addEventListener("abort", () => reject(new Error("aborted"))),
+        );
+      },
       onResponse: () => undefined,
-      sleep: async (ms) => { waits.push(ms); }
+      sleep: async (ms) => {
+        waits.push(ms);
+      },
     });
     loop.start();
     await vi.advanceTimersByTimeAsync(11000);

@@ -1,6 +1,16 @@
 import type { EventRequest } from "./api";
 import type { FoundGif } from "./giphy";
-import type { ChatMessage, EventReaction, Gif, PlaybackNotice, ReplyTarget, RoomEvent, RoomInfo, SyncResponse, TimelineItem } from "./types";
+import type {
+  ChatMessage,
+  EventReaction,
+  Gif,
+  PlaybackNotice,
+  ReplyTarget,
+  RoomEvent,
+  RoomInfo,
+  SyncResponse,
+  TimelineItem,
+} from "./types";
 
 export type RoomSignal =
   | { kind: "message"; event: RoomEvent; mine: boolean }
@@ -21,7 +31,11 @@ type RoomState = {
   /** The message the emoji picker is open for. */
   reacting: ChatMessage | null;
   /** The message whose text is in the draft. The draft from before comes back afterwards. */
-  editing: { message: ChatMessage; draftBefore: string; status: "open" | "saving" | "failed" } | null;
+  editing: {
+    message: ChatMessage;
+    draftBefore: string;
+    status: "open" | "saving" | "failed";
+  } | null;
   offline: boolean;
   /** Messages from others since this person last looked at chat. */
   unread: number;
@@ -29,7 +43,21 @@ type RoomState = {
   pictures: Record<string, string>;
 };
 
-const emptyState: RoomState = { room: null, ready: false, items: [], typing: [], lastSequence: 0, roomVersion: "", draft: "", reply: null, reacting: null, editing: null, offline: false, unread: 0, pictures: {} };
+const emptyState: RoomState = {
+  room: null,
+  ready: false,
+  items: [],
+  typing: [],
+  lastSequence: 0,
+  roomVersion: "",
+  draft: "",
+  reply: null,
+  reacting: null,
+  editing: null,
+  offline: false,
+  unread: 0,
+  pictures: {},
+};
 
 export type RoomDeps = {
   send: (event: EventRequest) => Promise<RoomEvent>;
@@ -115,7 +143,14 @@ export class RoomStore {
       this.firstSync = true;
       this.unreadFrom = Infinity;
       this.newFrom = "";
-      this.state = { ...this.state, lastSequence: 0, reply: null, reacting: null, editing: null, draft: this.state.editing?.draftBefore ?? this.state.draft };
+      this.state = {
+        ...this.state,
+        lastSequence: 0,
+        reply: null,
+        reacting: null,
+        editing: null,
+        draft: this.state.editing?.draftBefore ?? this.state.draft,
+      };
     }
 
     const backlog = this.firstSync;
@@ -152,7 +187,9 @@ export class RoomStore {
       }
       this.events.push(event);
       if (event.clientEventId) {
-        this.pending = this.pending.filter((message) => message.key !== "client:" + event.clientEventId);
+        this.pending = this.pending.filter(
+          (message) => message.key !== "client:" + event.clientEventId,
+        );
       }
       if (!backlog) {
         if (event.type === "chat.message") {
@@ -172,8 +209,17 @@ export class RoomStore {
       this.events = this.events.slice(-maxTimelineEvents);
     }
     const pictures = { ...this.state.pictures };
-    room.people.forEach((person) => { if (person.picture) pictures[person.id] = person.picture; });
-    this.state = { ...this.state, room, pictures, ready: true, lastSequence, roomVersion: response.roomVersion };
+    room.people.forEach((person) => {
+      if (person.picture) pictures[person.id] = person.picture;
+    });
+    this.state = {
+      ...this.state,
+      room,
+      pictures,
+      ready: true,
+      lastSequence,
+      roomVersion: response.roomVersion,
+    };
     this.rebuild();
     signals.forEach((signal) => this.signalListeners.forEach((listener) => listener(signal)));
   }
@@ -221,14 +267,22 @@ export class RoomStore {
   setEditing = (message: ChatMessage | null): void => {
     const draftBefore = this.state.editing?.draftBefore ?? this.state.draft;
     this.state = message
-      ? { ...this.state, editing: { message, draftBefore, status: "open" }, draft: message.text, reply: null, reacting: null }
+      ? {
+          ...this.state,
+          editing: { message, draftBefore, status: "open" },
+          draft: message.text,
+          reply: null,
+          reacting: null,
+        }
       : { ...this.state, editing: null, draft: draftBefore };
     this.emit();
   };
 
   /** Start editing my newest message, like the up arrow does in other chat apps. */
   editLast(): void {
-    const messages = this.state.items.flatMap((item) => (item.kind === "group" && item.mine ? item.messages : []));
+    const messages = this.state.items.flatMap((item) =>
+      item.kind === "group" && item.mine ? item.messages : [],
+    );
     const last = messages.filter((message) => message.status === "sent" && !message.gif).pop();
     if (last) this.setEditing(last);
   }
@@ -314,7 +368,13 @@ export class RoomStore {
     const replyTo = this.state.reply;
     const clientEventId = this.makeId();
     const reply: ReplyTarget | null = replyTo
-      ? { eventId: replyTo.id || replyTo.key, userId: replyTo.userId, userName: replyTo.userName, messagePreview: previewOf(replyTo.text), createdAt: replyTo.createdAt }
+      ? {
+          eventId: replyTo.id || replyTo.key,
+          userId: replyTo.userId,
+          userName: replyTo.userName,
+          messagePreview: previewOf(replyTo.text),
+          createdAt: replyTo.createdAt,
+        }
       : null;
     const message: ChatMessage = {
       key: "client:" + clientEventId,
@@ -328,7 +388,7 @@ export class RoomStore {
       mine: true,
       edited: false,
       reactions: [],
-      status: "sending"
+      status: "sending",
     };
     this.pending.push(message);
     this.state = { ...this.state, reply: null };
@@ -366,8 +426,18 @@ export class RoomStore {
   private async deliver(message: ChatMessage, clientEventId: string): Promise<void> {
     const startedOffline = this.state.offline;
     try {
-      const stored = await this.deps.send({ type: "chat.message", groupId: this.groupId, clientEventId, text: message.text, gif: message.gif || undefined, replyTo: message.replyTo || undefined });
-      this.applySync({ room: this.state.room!, roomVersion: this.state.roomVersion, events: [stored] }, false);
+      const stored = await this.deps.send({
+        type: "chat.message",
+        groupId: this.groupId,
+        clientEventId,
+        text: message.text,
+        gif: message.gif || undefined,
+        replyTo: message.replyTo || undefined,
+      });
+      this.applySync(
+        { room: this.state.room!, roomVersion: this.state.roomVersion, events: [stored] },
+        false,
+      );
     } catch {
       message.status = "failed";
       this.rebuild();
@@ -388,7 +458,18 @@ export class RoomStore {
     const active = !existing?.users.some((user) => user.id === self);
     const me = { id: self, name: "You" };
     event.reactions = existing
-      ? before.map((reaction) => (reaction !== existing ? reaction : { emoji, users: active ? [...reaction.users, me] : reaction.users.filter((user) => user.id !== self) })).filter((reaction) => reaction.users.length > 0)
+      ? before
+          .map((reaction) =>
+            reaction !== existing
+              ? reaction
+              : {
+                  emoji,
+                  users: active
+                    ? [...reaction.users, me]
+                    : reaction.users.filter((user) => user.id !== self),
+                },
+          )
+          .filter((reaction) => reaction.users.length > 0)
       : [...before, { emoji, users: [me] }];
     const shown = event.reactions;
     this.rebuild();
@@ -407,11 +488,22 @@ export class RoomStore {
       return;
     }
     this.revisions.set(event.id, update.sequence);
-    Object.assign(event, { text: update.text, gif: update.gif, replyTo: update.replyTo, reactions: update.reactions, edited: update.edited, deleted: update.deleted });
+    Object.assign(event, {
+      text: update.text,
+      gif: update.gif,
+      replyTo: update.replyTo,
+      reactions: update.reactions,
+      edited: update.edited,
+      deleted: update.deleted,
+    });
     if (update.deleted) {
       if (this.state.editing?.message.id === event.id) this.setEditing(null);
       const keep = (message: ChatMessage | null) => (message?.id === event.id ? null : message);
-      this.state = { ...this.state, reply: keep(this.state.reply), reacting: keep(this.state.reacting) };
+      this.state = {
+        ...this.state,
+        reply: keep(this.state.reply),
+        reacting: keep(this.state.reacting),
+      };
     }
   }
 
@@ -446,7 +538,10 @@ export class RoomStore {
       return;
     }
     if (event.isTyping) {
-      this.typingUntil.set(event.userId, { name: event.userName, until: this.now() + typingTtlMs });
+      this.typingUntil.set(event.userId, {
+        name: event.userName,
+        until: this.now() + typingTtlMs,
+      });
     } else {
       this.typingUntil.delete(event.userId);
     }
@@ -460,12 +555,17 @@ export class RoomStore {
     }
     const nextExpiry = Math.min(...Array.from(this.typingUntil.values(), (entry) => entry.until));
     if (Number.isFinite(nextExpiry)) {
-      this.typingTimer = setTimeout(() => {
-        const at = this.now();
-        this.typingUntil.forEach((entry, key) => entry.until <= at && this.typingUntil.delete(key));
-        this.scheduleTypingExpiry();
-        this.rebuild();
-      }, Math.max(50, nextExpiry - this.now()));
+      this.typingTimer = setTimeout(
+        () => {
+          const at = this.now();
+          this.typingUntil.forEach(
+            (entry, key) => entry.until <= at && this.typingUntil.delete(key),
+          );
+          this.scheduleTypingExpiry();
+          this.rebuild();
+        },
+        Math.max(50, nextExpiry - this.now()),
+      );
     }
   }
 
@@ -475,7 +575,11 @@ export class RoomStore {
   }
 
   private showReaction({ emoji, users }: EventReaction): ChatMessage["reactions"][number] {
-    return { emoji, names: users.map((user) => (this.isMine(user.id) ? "You" : user.name)), mine: users.some((user) => this.isMine(user.id)) };
+    return {
+      emoji,
+      names: users.map((user) => (this.isMine(user.id) ? "You" : user.name)),
+      mine: users.some((user) => this.isMine(user.id)),
+    };
   }
 
   private keyOf(event: RoomEvent): string {
@@ -488,9 +592,23 @@ export class RoomStore {
     const push = (message: ChatMessage) => {
       const last = group ? group.messages[group.messages.length - 1] : null;
       const gap = last ? Date.parse(message.createdAt) - Date.parse(last.createdAt) : 0;
-      if (!group || group.userId !== message.userId || gap > groupWindowMs || group.mine !== message.mine || message.key === this.newFrom) {
+      if (
+        !group ||
+        group.userId !== message.userId ||
+        gap > groupWindowMs ||
+        group.mine !== message.mine ||
+        message.key === this.newFrom
+      ) {
         if (message.key === this.newFrom) items.push({ kind: "new", key: "new" });
-        group = { kind: "group", key: "group:" + message.key, userId: message.userId, userName: message.userName, mine: message.mine, createdAt: message.createdAt, messages: [] };
+        group = {
+          kind: "group",
+          key: "group:" + message.key,
+          userId: message.userId,
+          userName: message.userName,
+          mine: message.mine,
+          createdAt: message.createdAt,
+          messages: [],
+        };
         items.push(group);
       }
       group.messages.push(message);
@@ -511,7 +629,7 @@ export class RoomStore {
           mine: this.isMine(event.userId),
           edited: event.edited,
           reactions: event.reactions.map((reaction) => this.showReaction(reaction)),
-          status: "sent"
+          status: "sent",
         });
       } else if (event.type.startsWith("playback.") && event.playbackAction) {
         group = null;
@@ -521,7 +639,7 @@ export class RoomStore {
           createdAt: event.createdAt,
           action: event.playbackAction,
           itemName: event.itemName,
-          toTicks: event.toTicks
+          toTicks: event.toTicks,
         };
         const previous = items[items.length - 1];
         if (previous?.kind === "playback" && repeats(previous.notice, notice)) items.pop();
@@ -530,9 +648,20 @@ export class RoomStore {
     });
     this.pending.forEach(push);
 
-    const unread = this.events.filter((event) => event.type === "chat.message" && !event.deleted && event.sequence >= this.unreadFrom && !this.isMine(event.userId)).length;
+    const unread = this.events.filter(
+      (event) =>
+        event.type === "chat.message" &&
+        !event.deleted &&
+        event.sequence >= this.unreadFrom &&
+        !this.isMine(event.userId),
+    ).length;
     if (!unread) this.unreadFrom = Infinity;
-    this.state = { ...this.state, items, unread, typing: Array.from(this.typingUntil.values(), (entry) => entry.name) };
+    this.state = {
+      ...this.state,
+      items,
+      unread,
+      typing: Array.from(this.typingUntil.values(), (entry) => entry.name),
+    };
     this.emit();
   }
 
