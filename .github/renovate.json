@@ -62,6 +62,12 @@
             "groupName": "GitHub Actions"
         },
         {
+            "description": "CI and global.json already accept newer minor and patch versions of these.",
+            "matchPackageNames": ["node", "dotnet-sdk"],
+            "matchUpdateTypes": ["minor", "patch"],
+            "enabled": false
+        },
+        {
             "matchUpdateTypes": ["major"],
             "groupName": null,
             "dependencyDashboardApproval": true
