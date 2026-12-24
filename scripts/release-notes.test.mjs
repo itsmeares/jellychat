@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildReleaseNotes } from "./release-notes.mjs";
+import { buildReleaseNotes, collectPulls } from "./release-notes.mjs";
 
 const pull = (number, title, author = "itsmeares", labels = []) => ({
   number,
@@ -61,5 +61,35 @@ test("keeps short bug fix lists open", () => {
     notes.endsWith(
       "\n\n## 🐛 Bug fixes\n\n- One (#1, @itsmeares)\n\n## ❤️ Contributors\n\n@itsmeares\n",
     ),
+  );
+});
+
+test("finds stacked pull requests and skips unmerged ones", async () => {
+  const listed = (number, base, sha) => ({
+    number,
+    title: `feat: part ${number}`,
+    base: { ref: base },
+    merge_commit_sha: sha,
+    labels: [],
+    user: { login: "itsmeares" },
+  });
+  const byCommit = {
+    a: [listed(1, "main", "a")],
+    b: [listed(2, "feat/part-1", "b"), listed(3, "main", "not-merged")],
+  };
+  const github = {
+    paginate: async () => Object.keys(byCommit).map((sha) => ({ sha })),
+    rest: {
+      repos: {
+        listPullRequestsAssociatedWithCommit: async ({ commit_sha }) => ({
+          data: byCommit[commit_sha],
+        }),
+      },
+    },
+  };
+  const pulls = await collectPulls({ github, owner: "o", repo: "r", base: "v1", head: "main" });
+  assert.deepEqual(
+    pulls.map((found) => found.number),
+    [1, 2],
   );
 });

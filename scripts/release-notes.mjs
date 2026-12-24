@@ -87,7 +87,8 @@ export async function collectPulls({ github, owner, repo, base, head }) {
       commit_sha: commit.sha,
     });
     for (const pull of data) {
-      if (!pull.merged_at || pull.base.ref !== "main" || pulls.has(pull.number)) continue;
+      // Stacked pull requests keep their old base branch after they land on main, so match the commit instead.
+      if (pull.merge_commit_sha !== commit.sha || pulls.has(pull.number)) continue;
       pulls.set(pull.number, {
         number: pull.number,
         title: pull.title,
